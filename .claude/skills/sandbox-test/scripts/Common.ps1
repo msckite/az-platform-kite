@@ -1,0 +1,238 @@
+# Shared helpers of the sandbox-test skill. Dot-sourced by Invoke-SandboxTest.ps1.
+
+# The only repository and subscription the sandbox parts may touch. These are deliberately not read from the sandbox
+# configuration, so a changed configuration can't point a test somewhere else.
+$script:SandboxRepository = 'msckite/az-platform-kite-sandbox'
+$script:SandboxSubscriptionName = 'sub-sandbox'
+
+$script:Results = [System.Collections.Generic.List[object]]::new()
+$script:CurrentPart = ''
+
+function Add-Result {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '', Justification = 'Progress and results are console output; the pipeline carries return values.')]
+    param(
+        [Parameter(Mandatory)]
+        [ValidateSet('PASS', 'FAIL', 'WARN', 'SKIP', 'INFO')]
+        [string]$Status,
+
+        [Parameter(Mandatory)]
+        [string]$Check,
+
+        [string]$Detail = ''
+    )
+
+    $script:Results.Add([pscustomobject]@{ Part = $script:CurrentPart; Status = $Status; Check = $Check; Detail = $Detail })
+    $line = "$Status  [$script:CurrentPart] $Check"
+    if ($Detail) { $line += " - $Detail" }
+    Write-Host $line
+}
+
+# Adds PASS or FAIL for a condition; the detail is shown for both
+function Test-Condition {
+    param(
+        [Parameter(Mandatory)]
+        [bool]$Condition,
+
+        [Parameter(Mandatory)]
+        [string]$Check,
+
+        [string]$Detail = ''
+    )
+
+    $status = if ($Condition) { 'PASS' } else { 'FAIL' }
+    Add-Result -Status $status -Check $Check -Detail $Detail
+}
+
+# Runs one group of checks, so an unexpected error fails that group without stopping the others
+function Invoke-CheckGroup {
+    param(
+        [Parameter(Mandatory)]
+        [string]$Name,
+
+        [Parameter(Mandatory)]
+        [scriptblock]$Script
+    )
+
+    try {
+        & $Script
+    } catch {
+        Add-Result -Status FAIL -Check $Name -Detail "Check stopped: $($_.Exception.Message)"
+    }
+}
+
+# Runs gh and returns its output as one string; throws when gh fails
+function Invoke-Gh {
+    param(
+        [Parameter(Mandatory)]
+        [string[]]$Arguments,
+
+        [string]$InputText
+    )
+
+    # A request body goes through a file: from standard input gh can't send its length, which some endpoints reject
+    $bodyFile = $null
+    try {
+        if ($PSBoundParameters.ContainsKey('InputText')) {
+            $bodyFile = New-TemporaryFile
+            Set-Content -Path $bodyFile -Value $InputText -Encoding utf8NoBOM -NoNewline
+            $Arguments += '--input', $bodyFile.FullName
+        }
+
+        $output = & gh @Arguments 2>&1
+        if ($LASTEXITCODE -ne 0) {
+            throw "gh $($Arguments -join ' ') failed: $($output -join ' ')"
+        }
+    } finally {
+        if ($bodyFile) { Remove-Item -Path $bodyFile }
+    }
+
+    return ($output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] }) -join "`n"
+}
+
+# Calls a REST endpoint of the sandbox repository, e.g. 'environments'; an empty path is the repository itself
+function Invoke-SandboxApi {
+    param(
+        [string]$Path = '',
+
+        [ValidateSet('GET', 'POST', 'DELETE')]
+        [string]$Method = 'GET',
+
+        [object]$Body
+    )
+
+    $uri = "repos/$script:SandboxRepository"
+    if ($Path) { $uri += "/$Path" }
+    $arguments = @('api', '--method', $Method, $uri)
+
+    $json = if ($null -ne $Body) {
+        Invoke-Gh -Arguments $arguments -InputText ($Body | ConvertTo-Json -Depth 10)
+    } else {
+        Invoke-Gh -Arguments $arguments
+    }
+
+    if ($json) { return $json | ConvertFrom-Json }
+}
+
+# Reads a JSONC file from the sandbox's main branch, which is what the sandbox pipelines use
+function Get-SandboxFile {
+    param(
+        [Parameter(Mandatory)]
+        [string]$Path
+    )
+
+    $content = Invoke-Gh -Arguments @('api', "repos/$script:SandboxRepository/contents/$($Path)?ref=main", '-H', 'Accept: application/vnd.github.raw')
+    return $content | ConvertFrom-Json
+}
+
+# Checks the sign-ins and that they point at the sandbox, then returns the sandbox configuration. Throws otherwise.
+function Get-SandboxContext {
+    $null = Invoke-Gh -Arguments @('auth', 'status')
+    $repository = Invoke-SandboxApi
+    $global = Get-SandboxFile -Path 'config/global-config.jsonc'
+
+    $configured = "$($global.sourceControl.owner)/$($global.sourceControl.repository)"
+    if ($configured -ne $script:SandboxRepository) {
+        throw "The sandbox configuration names repository '$configured' instead of '$script:SandboxRepository'."
+    }
+
+    $azure = Get-AzContext
+    if (-not $azure) {
+        throw 'Not signed in to Azure. Run Connect-AzAccount.'
+    }
+    if ($azure.Subscription.Name -ne $script:SandboxSubscriptionName -or $azure.Subscription.Id -ne $global.subscriptionId -or $azure.Tenant.Id -ne $global.tenantId) {
+        throw "The Azure context is on subscription '$($azure.Subscription.Name)'. Select '$script:SandboxSubscriptionName', the subscription of the sandbox configuration: Set-AzContext -Subscription $script:SandboxSubscriptionName"
+    }
+
+    # A saved context can hold an expired sign-in, which only shows on the first real request
+    $null = Get-AzResourceGroup -ErrorAction Stop
+
+    return [pscustomobject]@{
+        Repository     = $repository
+        Global         = $global
+        Environments   = Get-SandboxFile -Path 'config/platform/environments.jsonc'
+        ResourceGroups = @((Get-SandboxFile -Path 'config/platform/resource-groups.jsonc').resourceGroups)
+        SecurityGroups = @((Get-SandboxFile -Path 'config/platform/security-groups.jsonc').securityGroups)
+    }
+}
+
+# Fills in Kite's ${name} placeholders
+function Expand-Placeholder {
+    param(
+        [string]$Value,
+
+        [Parameter(Mandatory)]
+        [object]$Global,
+
+        [string]$EnvironmentCode = ''
+    )
+
+    $map = @{
+        serviceShort    = $Global.serviceShort
+        uniqueId        = $Global.uniqueId
+        displayName     = $Global.displayName
+        location        = $Global.location
+        regionCode      = $Global.regionCode
+        subscriptionId  = $Global.subscriptionId
+        tenantId        = $Global.tenantId
+        owner           = $Global.sourceControl.owner
+        repository      = $Global.sourceControl.repository
+        tool            = $Global.sourceControl.tool
+        environmentCode = $EnvironmentCode
+    }
+    if (-not $map.tool) { $map.tool = 'github' }
+
+    foreach ($key in $map.Keys) {
+        $Value = $Value.Replace('${' + $key + '}', [string]$map[$key])
+    }
+    return $Value
+}
+
+# One entry per configured pipeline, with its resolved GitHub environment name and branch policy
+function Get-SandboxPipeline {
+    param(
+        [Parameter(Mandatory)]
+        [object]$Context
+    )
+
+    $defaults = $Context.Environments.defaults.githubEnvironment
+
+    foreach ($environment in $Context.Environments.environments) {
+        foreach ($pipeline in $environment.pipelines) {
+            $github = $pipeline.githubEnvironment
+            $policy = $github.protectionRules.deploymentBranchPolicy
+            if (-not $policy) { $policy = $defaults.protectionRules.deploymentBranchPolicy }
+
+            # A value on the environment wins over a default with the same name
+            $secrets = @(@($defaults.secrets) + @($github.secrets) | Where-Object { $_ } | ForEach-Object { $_.name } | Sort-Object -Unique)
+            $variables = [ordered]@{}
+            foreach ($variable in @(@($defaults.variables) + @($github.variables) | Where-Object { $_ })) {
+                $variables[$variable.name] = Expand-Placeholder -Value $variable.value -Global $Context.Global -EnvironmentCode $environment.environmentCode
+            }
+
+            [pscustomobject]@{
+                EnvironmentCode = $environment.environmentCode
+                ResourceGroupId = $environment.resourceGroupId
+                Name            = Expand-Placeholder -Value $github.name -Global $Context.Global -EnvironmentCode $environment.environmentCode
+                Branches        = @($policy.branches | Where-Object { $_ })
+                Tags            = @($policy.tags | Where-Object { $_ })
+                Secrets         = $secrets
+                Variables       = $variables
+                Identity        = $pipeline.userAssignedIdentity
+            }
+        }
+    }
+}
+
+# The branch and tag patterns that may deploy to a GitHub environment, as 'branch:main'; empty when any ref may
+function Get-DeploymentPolicy {
+    param(
+        [Parameter(Mandatory)]
+        [object]$Environment
+    )
+
+    if (-not $Environment.deployment_branch_policy) { return @() }
+    if (-not $Environment.deployment_branch_policy.custom_branch_policies) { return @('protected-branches') }
+
+    $policies = (Invoke-SandboxApi -Path "environments/$($Environment.name)/deployment-branch-policies").branch_policies
+    return @($policies | ForEach-Object { "$($_.type):$($_.name)" } | Sort-Object)
+}

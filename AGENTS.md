@@ -15,6 +15,7 @@ human contributors should read [CONTRIBUTING.md](./CONTRIBUTING.md), which this 
   `.github/github-labels.jsonc` - this repository's copies of `templates/skills/github-issue-status-labels/`.
   Change the template and the copies together; a Pester test fails when they differ. In
   `github-labels.jsonc` only the `status:` labels must match.
+- `.claude/skills/sandbox-test/` - maintainer skill that runs the checks and sandbox tests unattended; not a template.
 - `config/` - git-ignored local test configuration that mirrors the sandbox repository. It is not part of the repository; never commit it or treat it as a reference configuration.
 - `build.ps1` (psake) and `platyps.ps1` (help generation) - the build entry points.
 
