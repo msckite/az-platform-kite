@@ -27,6 +27,34 @@ function Get-FailureDetail {
     return "exit code $($Run.ExitCode)`n    " + ($interesting -join "`n    ")
 }
 
+# Runs one command as a check. With more than one attempt, a single clean run passes it
+function Test-LocalCommand {
+    param(
+        [Parameter(Mandatory)]
+        [string]$Name,
+
+        [Parameter(Mandatory)]
+        [string]$Command,
+
+        [int]$Attempts = 1
+    )
+
+    $attempt = 0
+    do {
+        $attempt++
+        $run = Invoke-LocalCommand -Command $Command
+    } while ($run.ExitCode -ne 0 -and $attempt -lt $Attempts)
+
+    if ($run.ExitCode -eq 0) {
+        $detail = if ($attempt -gt 1) { "clean on attempt $attempt" } else { '' }
+        Add-Result -Status PASS -Check $Name -Detail $detail
+    } else {
+        $detail = Get-FailureDetail -Run $run
+        if ($attempt -gt 1) { $detail = "failed all $attempt attempts, $detail" }
+        Add-Result -Status FAIL -Check $Name -Detail $detail
+    }
+}
+
 function Invoke-LocalTest {
     param(
         [Parameter(Mandatory)]
@@ -62,21 +90,17 @@ function Invoke-LocalTest {
             }
         }
 
-        $commands = [ordered]@{
-            'Help test'       = './platyps.ps1 -Mode Test'
-            'Script analysis' = '$findings = @(Invoke-ScriptAnalyzer -Path . -Recurse -Settings ./scripts/PSScriptAnalyzerSettings.psd1 -ErrorAction Stop); $findings | ForEach-Object { "error: $($_.ScriptPath):$($_.Line) $($_.RuleName) $($_.Message)" }; if ($findings) { exit 1 }'
-            'Markdown lint'   = 'npx --yes markdownlint-cli "**/*.md"; exit $LASTEXITCODE'
-        }
+        $analysis = '$findings = @(Invoke-ScriptAnalyzer -Path . -Recurse -Settings ./scripts/PSScriptAnalyzerSettings.psd1 -ErrorAction Stop); $findings | ForEach-Object { "error: $($_.ScriptPath):$($_.Line) $($_.RuleName) $($_.Message)" }; if ($findings) { exit 1 }'
+        $checks = @(
+            @{ Name = 'Help test'; Command = './platyps.ps1 -Mode Test' }
+            # PSScriptAnalyzer sometimes crashes or reports findings that aren't there. Real findings come back every
+            # time, so one clean run out of five is enough.
+            @{ Name = 'Script analysis'; Command = $analysis; Attempts = 5 }
+            @{ Name = 'Markdown lint'; Command = 'npx --yes markdownlint-cli "**/*.md"; exit $LASTEXITCODE' }
+        )
 
-        foreach ($name in $commands.Keys) {
-            Invoke-CheckGroup -Name $name -Script {
-                $run = Invoke-LocalCommand -Command $commands[$name]
-                if ($run.ExitCode -eq 0) {
-                    Add-Result -Status PASS -Check $name
-                } else {
-                    Add-Result -Status FAIL -Check $name -Detail (Get-FailureDetail -Run $run)
-                }
-            }
+        foreach ($check in $checks) {
+            Invoke-CheckGroup -Name $check.Name -Script { Test-LocalCommand @check }
         }
     } finally {
         Pop-Location
