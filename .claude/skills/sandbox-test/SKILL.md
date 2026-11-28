@@ -41,9 +41,8 @@ means. Say which parts didn't run. Don't report a part as passed when its checks
 
 - **Preflight failure:** pass the message on and stop. Signing in (`Connect-AzAccount`, `gh auth login`) and selecting
   a subscription are the maintainer's actions.
-- **Failed check:** investigate with read-only commands and give the likely cause. Don't change the sandbox, Azure,
-  Entra or this repository, don't file issues, and don't edit these scripts to make a check pass. Propose the next step
-  and wait.
+- **Failed check:** report it with the script's detail and stop. Investigate only when asked. Don't change the sandbox,
+  Azure, Entra or this repository, don't file issues, and don't edit these scripts to make a check pass.
 - **Warning after `prd-lock`:** the latest `Infra Release (prd)` run on `main` then shows as failed. That's the
   rejected attempt, so say so.
 - **Leftover test branch or tag** (a run was interrupted): name it and ask before deleting it.
