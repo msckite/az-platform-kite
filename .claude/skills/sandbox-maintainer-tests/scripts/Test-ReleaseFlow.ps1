@@ -65,7 +65,12 @@ function Test-CommitRun {
     $seen = @{}
     $run = Wait-ForResult -TimeoutSeconds $script:DeploymentTimeoutSeconds -Script {
         $path = "actions/workflows/$Workflow/runs?head_sha=$Sha&event=$Trigger"
-        $seen.Run = (Invoke-SandboxApi -Path $path).workflow_runs | Select-Object -First 1
+        try {
+            $seen.Run = (Invoke-SandboxApi -Path $path).workflow_runs | Select-Object -First 1
+        } catch {
+            # GitHub answers 404 for a new workflow until it has registered it, which can take until its first run
+            if ($_.Exception.Message -notmatch 'HTTP 404') { throw }
+        }
         if ($seen.Run.status -eq 'completed') { $seen.Run }
     }
 
@@ -223,6 +228,34 @@ function Test-ReleaseCommitFilter {
     Test-Condition -Condition (-not $started) -Check 'Release commits start no CD run' -Detail ($started -join ', ')
 }
 
+# Follows a change merged to main from stg to prd: its CD runs, then the release pull request of every deliverable.
+# Stops at the first stage that fails. Release pull requests created before 'Since' aren't merged
+function Test-ChangeToProduction {
+    param([string]$ChangeSha, [datetime]$Since, [object[]]$PrdPipeline)
+
+    $stagingRunIds = @{}
+    foreach ($item in $script:ReleaseDeliverables) {
+        $component = $item.Component
+        $run = Test-CommitRun -Workflow "$component-cd.yml" -Sha $ChangeSha -Trigger 'push' -Check "CD of $component deploys stg"
+        if ($run -and (Test-StagingStatus -Component $component -Sha $ChangeSha -RunId $run.id)) {
+            $stagingRunIds[$component] = $run.id
+        }
+    }
+    if ($stagingRunIds.Count -ne $script:ReleaseDeliverables.Count) { return }
+
+    if (-not (Test-CommitRun -Workflow $script:ReleasePleaseWorkflow -Sha $ChangeSha -Trigger 'push' -Check 'Release Please handles the change')) { return }
+
+    $releaseShas = @()
+    foreach ($item in $script:ReleaseDeliverables) {
+        $sha = Test-Release -Deliverable $item -Since $Since -ChangeSha $ChangeSha `
+            -StagingRunId $stagingRunIds[$item.Component] -PrdPipeline $PrdPipeline
+        if (-not $sha) { return }
+        $releaseShas += $sha
+    }
+
+    Test-ReleaseCommitFilter -Sha $releaseShas
+}
+
 function Invoke-ReleaseFlowTest {
     param([object]$Context, [switch]$DryRun)
 
@@ -277,28 +310,8 @@ function Invoke-ReleaseFlowTest {
             -AllowedPath $script:ReleaseDeliverables.Marker -Check 'Test pull request is merged'
         if (-not $changeSha) { return }
 
-        $stagingRunIds = @{}
-        foreach ($item in $script:ReleaseDeliverables) {
-            $component = $item.Component
-            $run = Test-CommitRun -Workflow "$component-cd.yml" -Sha $changeSha -Trigger 'push' -Check "CD of $component deploys stg"
-            if ($run -and (Test-StagingStatus -Component $component -Sha $changeSha -RunId $run.id)) {
-                $stagingRunIds[$component] = $run.id
-            }
-        }
-        if ($stagingRunIds.Count -ne $script:ReleaseDeliverables.Count) { return }
-
-        if (-not (Test-CommitRun -Workflow $script:ReleasePleaseWorkflow -Sha $changeSha -Trigger 'push' -Check 'Release Please handles the test change')) { return }
-
-        $releaseShas = @()
-        foreach ($item in $script:ReleaseDeliverables) {
-            # Release pull requests older than the test pull request aren't from this run
-            $sha = Test-Release -Deliverable $item -Since $pull.created_at -ChangeSha $changeSha `
-                -StagingRunId $stagingRunIds[$item.Component] -PrdPipeline $prdPipelines
-            if (-not $sha) { return }
-            $releaseShas += $sha
-        }
-
-        Test-ReleaseCommitFilter -Sha $releaseShas
+        # Release pull requests older than the test pull request aren't from this run
+        Test-ChangeToProduction -ChangeSha $changeSha -Since $pull.created_at -PrdPipeline $prdPipelines
     } finally {
         if ($pullNumber) {
             Invoke-CheckGroup -Name "Close test pull request #$pullNumber" -Script {

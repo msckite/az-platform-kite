@@ -1,7 +1,7 @@
 ---
 name: sandbox-maintainer-tests
-description: Run Azure Platform Kite's maintainer tests unattended - local build checks, read-only verification of the sandbox, the status label test, the Release Flow test and the prd lock test.
-argument-hint: "[local] [verify] [status-labels] [release-flow] [prd-lock] [all]"
+description: Run Azure Platform Kite's maintainer tests unattended - local build checks, removal and creation of the sandbox, read-only verification of the sandbox, the status label test, the Release Flow test and the prd lock test.
+argument-hint: "[local] [clean-up] [setup] [verify] [status-labels] [release-flow] [prd-lock] [all]"
 disable-model-invocation: true
 ---
 
@@ -14,6 +14,8 @@ A maintainer tool for this repository. It is not a consumer template and doesn't
 | Part | What it does | Changes anything? |
 | --- | --- | --- |
 | `local` | Build, Pester tests, help test, script analysis, Markdown lint | Build output only |
+| `clean-up` | Removes the sandbox from Azure and Entra; you delete the repository | **Deletes** its resource groups, Entra groups and subscription roles |
+| `setup` | Creates the sandbox from nothing, with this checkout's cmdlets and templates | The repository, Azure and Entra resources, roles on the subscription, releases and deployments up to `prd` |
 | `verify` | Compares the sandbox repository, Azure and Entra with the configuration on the sandbox's `main` | No |
 | `status-labels` | Takes a test issue through its statuses and expects the `status:` label to follow | A test issue, branch and pull request, which it merges, and workflow runs in the sandbox |
 | `release-flow` | Takes a test change through CI, `stg`, the infra and workload release pull requests and `prd` | Merged pull requests, releases and deployments up to `prd` in the sandbox |
@@ -22,18 +24,25 @@ A maintainer tool for this repository. It is not a consumer template and doesn't
 ## Run
 
 Requested parts: `$ARGUMENTS`. Without any, run `all`. Join several parts with commas. `all` is every part except
-`release-flow`, which releases to `prd`: run it only when it's named. Use the Bash tool, from the repository root,
-and keep exactly this form without pipes or extra commands, so the permission rule for it applies:
+`clean-up`, which deletes the sandbox's resources, `setup`, which creates the sandbox, and `release-flow`, which
+releases to `prd`: run those only when they're named. Naming `clean-up` is the approval to delete; it asks nothing
+more. Use the Bash tool, from the repository root, and keep exactly this form without pipes or extra commands, so the
+permission rule for it applies:
 
 ```bash
 pwsh -NoProfile -File .claude/skills/sandbox-maintainer-tests/scripts/Invoke-SandboxTest.ps1 -Part local,verify
 ```
 
-A run with `local`, `status-labels`, `release-flow` or `prd-lock` can take longer than the default command timeout,
-so run it in the background. Run it once; don't repeat a part to get a different result.
+A run with `local`, `clean-up`, `setup`, `status-labels`, `release-flow` or `prd-lock` can take longer than the
+default command timeout, so run it in the background. Run it once; don't repeat a part to get a different result.
 
-Add `-DryRun` only when asked: `status-labels`, `release-flow` and `prd-lock` then check their preconditions and
-change nothing.
+Add `-DryRun` only when asked: `clean-up`, `setup`, `status-labels`, `release-flow` and `prd-lock` then check their
+preconditions and change nothing in GitHub, Azure or Entra. `clean-up` also lists everything it would delete. `setup`
+also builds the module, creates the config set locally, previews `Set-Platform` while a repository exists and copies
+the pipelines to a temporary folder.
+
+`setup` installs the latest released module in the pipelines. Add `-KiteVersion <version>` only when a version is
+named, such as a prerelease.
 
 ## Report
 
@@ -52,14 +61,35 @@ means. Say which parts didn't run. Don't report a part as passed when its checks
 - **Failed status check:** GitHub moves most statuses itself and issue statuses are in public preview, so a failure
   can be GitHub's as well as the workflow's.
 - **Leftover test branch, tag or issue** (a run was interrupted): name it and ask before deleting or closing it.
-- **Open release pull request** (`release-flow` stopped before merging it): name it and don't merge or close it.
-  `release-flow` refuses to start while it's open.
-- **Stopped `release-flow`:** it ends at the first stage that fails, so say which stages didn't run. A deployment that
-  was still running continues.
+- **`clean-up`:** list what it deleted, or in a dry run would delete. List what it didn't remove and ask before
+  removing any of it. Say whether the repository can be deleted now. Deleting it is the maintainer's step: don't do it.
+- **Open release pull request** (`release-flow` or `setup` stopped before merging it): name it and don't merge or
+  close it. `release-flow` refuses to start while it's open.
+- **Stopped `release-flow` or `setup`:** it ends at the first stage that fails, so say which stages didn't run. A
+  deployment that was still running continues.
+- **Stopped `setup`:** nothing is removed. Say what exists, that identities can hold roles on the whole subscription,
+  and that a new run needs `clean-up` and the repository deleted by hand first. CI starts minutes after the identities
+  and role assignments are created, so a failed Azure sign-in or authorization there can be slow propagation rather
+  than a bug: say so, without concluding either way.
 
 ## Limits
 
 - The sandbox parts only accept repository `msckite/az-platform-kite-sandbox` and subscription `sub-sandbox`.
+- `clean-up` deletes what carries `kitesbx` and the `uniqueId` of the configuration on the sandbox's `main`. It refuses
+  a configuration with another repository, subscription, tenant or `serviceShort`. Other `kitesbx` resources, and all
+  of them when there's no configuration, are only listed.
+- `clean-up` starts only without an active workflow run, and doesn't remove resource locks. It doesn't delete the
+  repository or its GitHub environments. Delete the repository by hand, and only after Azure and Entra are clean: its
+  configuration says what to remove.
+- `setup` starts only when the repository doesn't exist and no `kitesbx` resource group or Entra group is left. It
+  creates a public repository with a new `uniqueId`, and pushes the config set to `main` before creating anything in
+  Azure or Entra, so `clean-up` can find what it created.
+- `setup` pushes that first commit to `main` directly, then protects `main` and merges its pipeline pull request and
+  the first release pull requests.
+- `setup` uses the shipped templates, including the `platform` environments, whose identity has `Contributor` and
+  `User Access Administrator` on the subscription. It doesn't install the platform workflows.
+- `setup` tests the cmdlets and templates of this checkout; its pipelines install a released module. Local clones of an
+  earlier sandbox are stale afterwards.
 - `status-labels` merges only the pull request it created, and only while that changes nothing but
   `.github/sandbox-test/status-labels.txt`. Each run leaves a closed issue and a merged pull request behind.
 - `status-labels` needs the label workflow and the seven `status:` labels in the sandbox and doesn't install them. It
@@ -74,6 +104,6 @@ means. Say which parts didn't run. Don't report a part as passed when its checks
   tags, GitHub releases and deployments to `dev`, `stg` and `prd`. Nothing removes these.
 - `release-flow` recognizes the workload package by what the sample build writes into it, so it needs that sample
   step in the sandbox.
-- GitHub workflows in the sandbox install the released module from the PowerShell Gallery, so `release-flow` and
-  `prd-lock` test the workflows on the sandbox's `main`, not unreleased cmdlet changes.
+- GitHub workflows in the sandbox install the module version its configuration pins from the PowerShell Gallery, so
+  `release-flow` and `prd-lock` test the workflows on the sandbox's `main`, not unreleased cmdlet changes.
 - Secret values can't be read; `verify` checks that the secrets exist.
