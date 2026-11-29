@@ -75,13 +75,13 @@ means. Say which parts didn't run. Don't report a part as passed when its checks
 ## Limits
 
 - The sandbox parts only accept repository `msckite/az-platform-kite-sandbox` and subscription `sub-sandbox`.
-- `clean-up` deletes what carries `prekite` and the `uniqueId` of the configuration on the sandbox's `main`. It refuses
-  a configuration with another repository, subscription, tenant or `serviceShort`. Other `prekite` resources, and all
+- `clean-up` deletes what carries `kitesbx` and the `uniqueId` of the configuration on the sandbox's `main`. It refuses
+  a configuration with another repository, subscription, tenant or `serviceShort`. Other `kitesbx` resources, and all
   of them when there's no configuration, are only listed.
 - `clean-up` starts only without an active workflow run, and doesn't remove resource locks. It doesn't delete the
   repository or its GitHub environments. Delete the repository by hand, and only after Azure and Entra are clean: its
   configuration says what to remove.
-- `setup` starts only when the repository doesn't exist and no `prekite` resource group or Entra group is left. It
+- `setup` starts only when the repository doesn't exist and no `kitesbx` resource group or Entra group is left. It
   creates a public repository with a new `uniqueId`, and pushes the config set to `main` before creating anything in
   Azure or Entra, so `clean-up` can find what it created.
 - `setup` pushes that first commit to `main` directly, then protects `main` and merges its pipeline pull request and
