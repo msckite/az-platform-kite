@@ -65,7 +65,12 @@ function Test-CommitRun {
     $seen = @{}
     $run = Wait-ForResult -TimeoutSeconds $script:DeploymentTimeoutSeconds -Script {
         $path = "actions/workflows/$Workflow/runs?head_sha=$Sha&event=$Trigger"
-        $seen.Run = (Invoke-SandboxApi -Path $path).workflow_runs | Select-Object -First 1
+        try {
+            $seen.Run = (Invoke-SandboxApi -Path $path).workflow_runs | Select-Object -First 1
+        } catch {
+            # GitHub answers 404 for a new workflow until it has registered it, which can take until its first run
+            if ($_.Exception.Message -notmatch 'HTTP 404') { throw }
+        }
         if ($seen.Run.status -eq 'completed') { $seen.Run }
     }
 
