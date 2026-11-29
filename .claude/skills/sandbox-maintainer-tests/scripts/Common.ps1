@@ -159,6 +159,21 @@ function Wait-SandboxRun {
     }
 }
 
+# The jobs of a finished run. GitHub can report a run as completed before it has recorded the conclusion of every job,
+# so this waits for those. Returns the jobs as last seen when they aren't complete in time
+function Get-SandboxRunJob {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'RunId', Justification = 'Used inside a script block, which the analyzer cannot follow.')]
+    param([long]$RunId)
+
+    $seen = @{}
+    $null = Wait-ForResult -TimeoutSeconds 120 -Script {
+        $seen.Jobs = @((Invoke-SandboxApi -Path "actions/runs/$RunId/jobs").jobs)
+        $unfinished = @($seen.Jobs | Where-Object { $_.status -ne 'completed' -or -not $_.conclusion })
+        $seen.Jobs.Count -gt 0 -and $unfinished.Count -eq 0
+    }
+    return $seen.Jobs
+}
+
 # Squash-merges a pull request, but only while it changes nothing but the allowed files. Returns the SHA of the merge
 # commit, or nothing when it didn't merge
 function Merge-SandboxPullRequest {

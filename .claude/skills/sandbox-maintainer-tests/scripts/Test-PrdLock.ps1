@@ -57,7 +57,7 @@ function Get-JobMessage {
 function Test-LockBranchRun {
     param([long]$RunId, [string[]]$EnvironmentName)
 
-    $jobs = @((Invoke-SandboxApi -Path "actions/runs/$RunId/jobs").jobs)
+    $jobs = @(Get-SandboxRunJob -RunId $RunId)
 
     foreach ($name in $EnvironmentName) {
         $job = $jobs | Where-Object { $_.name -like "*($name)*" }
@@ -77,7 +77,7 @@ function Test-LockBranchRun {
 function Test-LockReleaseRun {
     param([long]$RunId, [string]$Tag)
 
-    $jobs = @((Invoke-SandboxApi -Path "actions/runs/$RunId/jobs").jobs)
+    $jobs = @(Get-SandboxRunJob -RunId $RunId)
     $check = $jobs | Where-Object { $_.name -like 'Verify *' }
     $deploy = @($jobs | Where-Object { $_.name -like 'Deploy*' })
     if (-not $check) {

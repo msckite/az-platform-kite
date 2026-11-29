@@ -132,7 +132,7 @@ function Merge-ReleasePullRequest {
 function Test-ReleaseJob {
     param([string]$Component, [long]$RunId, [string]$Tag, [string]$ChangeSha, [long]$StagingRunId)
 
-    $jobs = @((Invoke-SandboxApi -Path "actions/runs/$RunId/jobs").jobs)
+    $jobs = @(Get-SandboxRunJob -RunId $RunId)
     $verify = $jobs | Where-Object { $_.name -like 'Verify *' } | Select-Object -First 1
     $deploy = @($jobs | Where-Object { $_.name -like 'Deploy*' })
 
