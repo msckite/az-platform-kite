@@ -40,6 +40,10 @@ function Get-ReleaseFlowProblem {
     $missing = @($required | Where-Object { $_ -notin $active })
     if ($missing) { "no active workflow on main: $($missing -join ', ')" }
 
+    # Without it, merging the infra release leaves the workload release pull request in conflict
+    $configPath = '.github/release-please/config.json'
+    if ((Get-SandboxFile -Path $configPath).'always-update' -ne $true) { "$configPath on main doesn't set 'always-update'" }
+
     # Merging a release that was already waiting would take someone else's changes to prd
     foreach ($pull in Get-ReleasePullRequest) { "release pull request #$($pull.number) is open" }
     $label = [uri]::EscapeDataString('autorelease: pending')

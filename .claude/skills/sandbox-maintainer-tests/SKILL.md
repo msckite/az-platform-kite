@@ -64,9 +64,9 @@ means. Say which parts didn't run. Don't report a part as passed when its checks
   `.github/sandbox-test/status-labels.txt`. Each run leaves a closed issue and a merged pull request behind.
 - `status-labels` needs the label workflow and the seven `status:` labels in the sandbox and doesn't install them. It
   doesn't cover the Duplicate status.
-- `release-flow` starts only when no release is open or pending and no CD or release run is active. It merges its own
-  pull request while that changes nothing but `iac/sandbox-test/release-flow.txt` and
-  `src/sandbox-test/release-flow.txt`.
+- `release-flow` starts only when no release is open or pending, no CD or release run is active and the sandbox's
+  release-please configuration sets `always-update`. It merges its own pull request while that changes nothing but
+  `iac/sandbox-test/release-flow.txt` and `src/sandbox-test/release-flow.txt`.
 - `release-flow` merges a release pull request only when GitHub Actions opened it during the run, it lists the test
   change and it changes nothing but the deliverable's `CHANGELOG.md` and `version.txt` and the release-please
   manifest.
