@@ -1,7 +1,7 @@
 ---
 name: sandbox-maintainer-tests
-description: Run Azure Platform Kite's maintainer tests unattended - local build checks, removal, creation and update of the sandbox, read-only verification of the sandbox, the status label test, the Release Flow test and the prd lock test.
-argument-hint: "[local] [clean-up] [setup] [update] [verify] [status-labels] [release-flow] [prd-lock] [all]"
+description: Run Azure Platform Kite's maintainer tests unattended - local build checks, removal, creation and update of the sandbox, read-only verification of the sandbox, the status label test, the Release Flow test, the prd lock test and the end-to-end test.
+argument-hint: "[local] [clean-up] [setup] [update] [verify] [status-labels] [release-flow] [prd-lock] [all] [e2e]"
 disable-model-invocation: true
 ---
 
@@ -21,29 +21,33 @@ A maintainer tool for this repository. It is not a consumer template and doesn't
 | `status-labels` | Takes a test issue through its statuses and expects the `status:` label to follow | A test issue, branch and pull request, which it merges, and workflow runs in the sandbox |
 | `release-flow` | Takes a test change through CI, `stg`, the infra and workload release pull requests and `prd` | Merged pull requests, releases and deployments up to `prd` in the sandbox |
 | `prd-lock` | Tries to reach `prd` from a branch and an unmerged tag, expecting both to be blocked | A test branch, tag and workflow runs in the sandbox |
+| `e2e` | The end-to-end test in two runs: `clean-up` while the repository exists, otherwise `setup`, `verify`, `status-labels`, `release-flow` and `prd-lock` | What those parts change; the first run **deletes** |
 
 ## Run
 
 Requested parts: `$ARGUMENTS`. Without any, run `all`. Join several parts with commas. `all` is every part except
 `clean-up`, which deletes the sandbox's resources, `setup`, which creates the sandbox, `update`, which changes it, and
-`release-flow`, which releases to `prd`: run those only when they're named. Naming `clean-up` is the approval to
-delete; it asks nothing more. Use the Bash tool, from the repository root, and keep exactly this form without pipes or
-extra commands, so the permission rule for it applies:
+`release-flow`, which releases to `prd`: run those only when they're named. Naming `clean-up` or `e2e` is the approval
+to delete; it asks nothing more. Name `e2e` alone. Use the Bash tool, from the repository root, and keep exactly this
+form without pipes or extra commands, so the permission rule for it applies:
 
 ```bash
 pwsh -NoProfile -File .claude/skills/sandbox-maintainer-tests/scripts/Invoke-SandboxTest.ps1 -Part local,verify
 ```
 
-A run with `local`, `clean-up`, `setup`, `update`, `status-labels`, `release-flow` or `prd-lock` can take longer than
-the default command timeout, so run it in the background. Run it once; don't repeat a part to get a different result.
+A run with `local`, `clean-up`, `setup`, `update`, `status-labels`, `release-flow`, `prd-lock` or `e2e` can take
+longer than the default command timeout, so run it in the background. Run it once; don't repeat a part to get a
+different result. Running `e2e` again after the repository was deleted isn't a repeat: it's the test's second run,
+which starts when the maintainer asks for it.
 
 Add `-DryRun` only when asked: `clean-up`, `setup`, `update`, `status-labels`, `release-flow` and `prd-lock` then
 check their preconditions and change nothing in GitHub, Azure or Entra. `clean-up` also lists everything it would
 delete. `setup` also builds the module, creates the config set locally, previews `Set-Platform` while a repository
 exists and copies the pipelines to a temporary folder. `update` also builds the module, previews `Set-Platform` and
-lists the files it would merge.
+lists the files it would merge. `e2e` does the dry run of `clean-up` while the repository exists, and of `setup`
+without one.
 
-`setup` and `update` make the pipelines install the latest released module. Add `-KiteVersion <version>` only when a
+`setup`, also within `e2e`, and `update` make the pipelines install the latest released module. Add `-KiteVersion <version>` only when a
 version is named, such as a prerelease.
 
 ## Report
@@ -70,6 +74,10 @@ means. Say which parts didn't run. Don't report a part as passed when its checks
 - **Stopped `update`:** it ends at the first stage that fails. The platform can already be changed while `main` isn't.
   Name an open update pull request and its `update/` branch, and ask before closing or deleting them. A new run needs
   both gone.
+- **`e2e`:** say which of its two runs this was, and report its parts by the rules for each. After the first run, say
+  whether the repository can be deleted now and that running `e2e` again then continues the test. After the second,
+  name the parts that didn't run because an earlier one failed. Don't call the test passed before the second run passed
+  every part.
 - **Open release pull request** (`release-flow` or `setup` stopped before merging it): name it and don't merge or
   close it. `release-flow` refuses to start while it's open.
 - **Stopped `release-flow` or `setup`:** it ends at the first stage that fails, so say which stages didn't run. A
@@ -126,3 +134,8 @@ means. Say which parts didn't run. Don't report a part as passed when its checks
 - GitHub workflows in the sandbox install the module version its configuration pins from the PowerShell Gallery, so
   `release-flow` and `prd-lock` test the workflows on the sandbox's `main`, not unreleased cmdlet changes.
 - Secret values can't be read; `verify` checks that the secrets exist.
+- `e2e` chooses its run by whether the sandbox repository exists. With one, it removes the sandbox, also a new or a
+  passing one.
+- The second run of `e2e` starts no part after a failed one. Before each part after `setup` it waits up to ten minutes
+  for the sandbox's workflow runs to finish.
+- `e2e` doesn't include `local` or `update`.
