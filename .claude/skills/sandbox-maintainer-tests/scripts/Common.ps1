@@ -187,7 +187,8 @@ function Merge-SandboxPullRequest {
         if ($null -ne $current.mergeable) { $current }
     }
     $files = @(Invoke-SandboxApi -Path "pulls/$Number/files?per_page=100")
-    $other = @($files | Where-Object { $_.filename -cnotin $AllowedPath -or $_.status -notin 'added', 'modified' })
+    # 'changed' is a file whose mode alone differs
+    $other = @($files | Where-Object { $_.filename -cnotin $AllowedPath -or $_.status -notin 'added', 'modified', 'changed' })
     if (-not $files -or $other) {
         $found = ($files | ForEach-Object { "$($_.status) $($_.filename)" }) -join ', '
         Add-Result -Status FAIL -Check $Check -Detail "not merged: pull request #$Number has these changes: $found"

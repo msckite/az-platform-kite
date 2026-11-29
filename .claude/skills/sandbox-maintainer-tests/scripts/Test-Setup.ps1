@@ -51,6 +51,19 @@ function Get-SetupTarget {
         throw "The Azure context is on subscription '$($azure.Subscription.Name)'. Run Set-AzContext -Subscription $script:SandboxSubscriptionName"
     }
 
+    return [pscustomobject]@{
+        TenantId       = $azure.Tenant.Id
+        SubscriptionId = $azure.Subscription.Id
+        KiteVersion    = Get-PipelineKiteVersion -KiteVersion $KiteVersion
+        Repository     = Get-SandboxRepository
+    }
+}
+
+# The module version pipelines are to install: the named one, or else the latest release. Throws when it can't be
+# installed
+function Get-PipelineKiteVersion {
+    param([string]$KiteVersion)
+
     if (-not $KiteVersion) {
         $KiteVersion = (Invoke-Gh -Arguments @('api', 'repos/msckite/az-platform-kite/releases/latest') | ConvertFrom-Json).tag_name
     }
@@ -60,12 +73,31 @@ function Get-SetupTarget {
     if (-not $published) {
         throw "Version '$KiteVersion' of MSCKite.Azure.Platform isn't on the PowerShell Gallery, so pipelines can't install it."
     }
+    return $KiteVersion
+}
+
+# Builds the module of this checkout and returns what the steps of Invoke-ModuleStep.ps1 need; nothing when the build
+# fails
+function Invoke-SetupBuild {
+    param([string]$RepositoryRoot, [string]$WorkFolder)
+
+    Push-Location $RepositoryRoot
+    try {
+        $build = Invoke-LocalCommand -Command 'Invoke-psake ./build.ps1 -taskList Build; if (-not $psake.build_success) { exit 1 }'
+    } finally {
+        Pop-Location
+    }
+    if ($build.ExitCode -ne 0) {
+        Add-Result -Status FAIL -Check 'Module builds' -Detail (Get-FailureDetail -Run $build)
+        return
+    }
+    Add-Result -Status PASS -Check 'Module builds'
 
     return [pscustomobject]@{
-        TenantId       = $azure.Tenant.Id
-        SubscriptionId = $azure.Subscription.Id
-        KiteVersion    = $KiteVersion
-        Repository     = Get-SandboxRepository
+        # The manifest, not the DLL: only then does the module report a version, as it does when installed
+        ModulePath     = Join-Path $RepositoryRoot 'src/bin/Debug/netstandard2.0/MSCKite.Azure.Platform.psd1'
+        TemplateFolder = Join-Path $RepositoryRoot 'templates'
+        WorkFolder     = $WorkFolder
     }
 }
 
@@ -142,19 +174,20 @@ function Get-SetupAction {
 }
 
 # Runs Set-Platform and judges its result. Mode says which actions are expected: 'Preview' only intended ones, 'Create'
-# only new ones, 'Repeat' no changes. Returns true when it passed
+# only new ones, 'Repeat' no changes. On an existing platform, 'Update' accepts any change and 'PreviewUpdate' any
+# intended one; both list the changes. Returns true when it passed
 function Test-SetPlatformRun {
     param(
         [object]$Session,
         [object]$Context,
 
-        [ValidateSet('Preview', 'Create', 'Repeat')]
+        [ValidateSet('Preview', 'Create', 'Repeat', 'PreviewUpdate', 'Update')]
         [string]$Mode,
 
         [string]$Check
     )
 
-    $run = Invoke-SetupStep -Step 'Platform' -Session $Session -Preview:($Mode -eq 'Preview')
+    $run = Invoke-SetupStep -Step 'Platform' -Session $Session -Preview:($Mode -like 'Preview*')
     $result = $run.Result
     if ($run.Warnings) {
         Add-Result -Status INFO -Check "$Check warnings" -Detail "$(@($run.Warnings).Count), first: $("$(@($run.Warnings)[0])".Trim())"
@@ -168,6 +201,8 @@ function Test-SetPlatformRun {
                 'Create' { $item.Action -in 'Created', 'Added' }
                 # GitHub environments are always written again, and secrets can't be compared
                 'Repeat' { $item.Action -eq 'Unchanged' -or ($item.Kind -in 'GitHubEnvironment', 'Secret' -and $item.Action -eq 'Updated') }
+                'PreviewUpdate' { $item.Action -like 'Would*' -or $item.Action -eq 'Unchanged' }
+                'Update' { $item.Action -notlike 'Would*' }
             }
             if (-not $expected) { $item }
         })
@@ -194,6 +229,15 @@ function Test-SetPlatformRun {
     $summary = ($actions | Group-Object Action | Sort-Object Name | ForEach-Object { "$($_.Count) $($_.Name)" }) -join ', '
     $detail = if ($problems) { $problems -join '; ' } else { $summary }
     Test-Condition -Condition (-not $problems) -Check $Check -Detail $detail
+
+    if ($Mode -like '*Update') {
+        # GitHub environments and secrets are written on every run, so they aren't news
+        $changes = @($actions | Where-Object {
+                $_.Action -ne 'Unchanged' -and -not ($_.Kind -in 'GitHubEnvironment', 'Secret' -and $_.Action -in 'Updated', 'WouldUpdate')
+            } | ForEach-Object { "$($_.Kind) '$($_.Item)' is '$($_.Action)'" })
+        $listed = if ($changes) { $changes -join '; ' } else { 'none besides the GitHub environments and secrets' }
+        Add-Result -Status INFO -Check "Platform changes: $($changes.Count)" -Detail $listed
+    }
     return -not $problems
 }
 
@@ -331,24 +375,8 @@ function Invoke-SetupTest {
 
     $workFolder = (New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) "kite-setup-$([guid]::NewGuid())")).FullName
     try {
-        Push-Location $RepositoryRoot
-        try {
-            $build = Invoke-LocalCommand -Command 'Invoke-psake ./build.ps1 -taskList Build; if (-not $psake.build_success) { exit 1 }'
-        } finally {
-            Pop-Location
-        }
-        if ($build.ExitCode -ne 0) {
-            Add-Result -Status FAIL -Check 'Module builds' -Detail (Get-FailureDetail -Run $build)
-            return
-        }
-        Add-Result -Status PASS -Check 'Module builds'
-
-        $session = [pscustomobject]@{
-            # The manifest, not the DLL: only then does the module report a version, as it does when installed
-            ModulePath     = Join-Path $RepositoryRoot 'src/bin/Debug/netstandard2.0/MSCKite.Azure.Platform.psd1'
-            TemplateFolder = Join-Path $RepositoryRoot 'templates'
-            WorkFolder     = $workFolder
-        }
+        $session = Invoke-SetupBuild -RepositoryRoot $RepositoryRoot -WorkFolder $workFolder
+        if (-not $session) { return }
 
         $configFolder = Join-Path $workFolder 'config'
         $uniqueId = (Invoke-SetupStep -Step 'Initialize' -Session $session).Result.UniqueId

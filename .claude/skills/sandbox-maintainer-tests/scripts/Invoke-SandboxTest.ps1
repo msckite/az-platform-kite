@@ -11,6 +11,8 @@
                 Deleting the repository stays a manual step. Not part of all.
     - setup     Creates the sandbox from nothing: repository, configuration, platform, labels and pipelines from this
                 checkout, and releases them to prd. Not part of all.
+    - update    Applies this checkout to the existing sandbox: Set-Platform, labels, and the changed pipeline files
+                and module version through a pull request. Not part of all.
     - verify    Read-only comparison of the sandbox repository, Azure and Entra with the sandbox configuration.
     - status-labels
                 Takes a test issue in the sandbox through its statuses, expects the status label to follow, merges the
@@ -24,18 +26,19 @@
     Exit code 0 means no check failed, 1 means at least one failed, 2 means the run could not start.
 
 .PARAMETER Part
-    One or more of local, clean-up, setup, verify, status-labels, release-flow, prd-lock, or all (the default).
-    Separate several with commas. 'all' is every part except clean-up, setup and release-flow, which only run when
-    named.
+    One or more of local, clean-up, setup, update, verify, status-labels, release-flow, prd-lock, or all (the
+    default). Separate several with commas. 'all' is every part except clean-up, setup, update and release-flow, which
+    only run when named.
 
 .PARAMETER DryRun
-    For clean-up, setup, status-labels, release-flow and prd-lock: check the preconditions and report what would be
-    created or deleted, without changing anything in GitHub, Azure or Entra. setup also builds the module, creates the
-    config set locally, previews Set-Platform while a repository exists and copies the pipelines to a temporary folder.
+    For clean-up, setup, update, status-labels, release-flow and prd-lock: check the preconditions and report what would
+    be created, changed or deleted, without changing anything in GitHub, Azure or Entra. setup also builds the module,
+    creates the config set locally, previews Set-Platform while a repository exists and copies the pipelines to a
+    temporary folder. update also builds the module, previews Set-Platform and lists the files it would merge.
 
 .PARAMETER KiteVersion
-    For setup: the released module version the new sandbox's pipelines install, e.g. 4.0.0 or 4.0.1-prev1. Defaults to
-    the latest Kite release.
+    For setup and update: the released module version the sandbox's pipelines install, e.g. 4.0.0 or 4.0.1-prev1.
+    Defaults to the latest Kite release.
 
 .EXAMPLE
     pwsh -NoProfile -File .claude/skills/sandbox-maintainer-tests/scripts/Invoke-SandboxTest.ps1 -Part local,verify
@@ -59,6 +62,7 @@ $PSNativeCommandUseErrorActionPreference = $false
 . "$PSScriptRoot/Test-Local.ps1"
 . "$PSScriptRoot/Test-CleanUp.ps1"
 . "$PSScriptRoot/Test-Setup.ps1"
+. "$PSScriptRoot/Test-Update.ps1"
 . "$PSScriptRoot/Test-Verify.ps1"
 . "$PSScriptRoot/Test-StatusLabels.ps1"
 . "$PSScriptRoot/Test-ReleaseFlow.ps1"
@@ -66,9 +70,9 @@ $PSNativeCommandUseErrorActionPreference = $false
 
 # 'pwsh -File' passes 'local,verify' as one string. The order here is the run order: prd-lock leaves a failed
 # release run behind, so it comes after verify and release-flow.
-$allParts = 'local', 'clean-up', 'setup', 'verify', 'status-labels', 'release-flow', 'prd-lock'
-# These delete or create the sandbox, or release and deploy for real, so 'all' leaves them out
-$namedOnlyParts = @('clean-up', 'setup', 'release-flow')
+$allParts = 'local', 'clean-up', 'setup', 'update', 'verify', 'status-labels', 'release-flow', 'prd-lock'
+# These delete, create or change the sandbox, or release and deploy for real, so 'all' leaves them out
+$namedOnlyParts = @('clean-up', 'setup', 'update', 'release-flow')
 $requested = @($Part -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 $unknown = @($requested | Where-Object { $_ -notin $allParts -and $_ -ne 'all' })
 if ($unknown) {
@@ -118,12 +122,15 @@ foreach ($name in $selected) {
 
     Invoke-CheckGroup -Name $name -Script {
         switch ($name) {
+            'update' { Invoke-UpdateTest -Context $context -RepositoryRoot $repositoryRoot -KiteVersion $runKiteVersion -DryRun:$runDryRun }
             'verify' { Invoke-VerifyTest -Context $context }
             'status-labels' { Invoke-StatusLabelTest -Context $context -RepositoryRoot $repositoryRoot -DryRun:$runDryRun }
             'release-flow' { Invoke-ReleaseFlowTest -Context $context -DryRun:$runDryRun }
             'prd-lock' { Invoke-PrdLockTest -Context $context -DryRun:$runDryRun }
         }
     }
+    # Later parts read the configuration the update left on main
+    if ($name -eq 'update') { $context = $null }
 }
 
 Write-Host '=== summary'
