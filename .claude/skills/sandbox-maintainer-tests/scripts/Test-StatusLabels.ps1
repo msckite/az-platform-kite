@@ -151,7 +151,7 @@ function Invoke-StatusLabelTest {
     $branch = ''
 
     try {
-        $issue = Invoke-SandboxApi -Path 'issues' -Method POST -Body @{ title = $title; body = 'Test issue of the sandbox-test skill.' }
+        $issue = Invoke-SandboxApi -Path 'issues' -Method POST -Body @{ title = $title; body = 'Test issue of the sandbox-maintainer-tests skill.' }
         $issueNumber = $issue.number
         Add-Result -Status INFO -Check 'Test issue' -Detail $issue.html_url
         Test-IssueStatus -Number $issueNumber -Check 'Opened issue is in Backlog' -Expected 'Backlog'
@@ -174,7 +174,7 @@ function Invoke-StatusLabelTest {
         $pullTitle = "chore: Test status labels of issue $issueNumber"
         $pull = Invoke-SandboxApi -Path 'pulls' -Method POST -Body @{
             title = $pullTitle; head = $branch; base = 'main'; draft = $true
-            body  = "Closes #$issueNumber`n`nTest pull request of the sandbox-test skill, which merges it."
+            body  = "Closes #$issueNumber`n`nTest pull request of the sandbox-maintainer-tests skill, which merges it."
         }
         $pullNumber = $pull.number
         Test-PullRequestLink -IssueNumber $issueNumber -PullNumber $pullNumber
