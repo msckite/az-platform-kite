@@ -4,6 +4,10 @@
 # configuration, so a changed configuration can't point a test somewhere else.
 $script:SandboxRepository = 'msckite/az-platform-kite-sandbox'
 $script:SandboxSubscriptionName = 'sub-sandbox'
+# The repository part 'clean-setup' sets up and empties again
+$script:AutotestsRepository = 'msckite/az-platform-kite-autotests'
+# Where Invoke-SandboxApi goes; only 'clean-setup' points it elsewhere, for the duration of that part
+$script:ApiRepository = $script:SandboxRepository
 
 # Starts the title of every issue a test creates, so a leftover one can be found
 $script:TestIssuePrefix = '[sandbox-test]'
@@ -92,7 +96,7 @@ function Invoke-Gh {
     return ($output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] }) -join "`n"
 }
 
-# Calls a REST endpoint of the sandbox repository, e.g. 'environments'; an empty path is the repository itself
+# Calls a REST endpoint of the repository under test, e.g. 'environments'; an empty path is the repository itself
 function Invoke-SandboxApi {
     param(
         [string]$Path = '',
@@ -103,7 +107,7 @@ function Invoke-SandboxApi {
         [object]$Body
     )
 
-    $uri = "repos/$script:SandboxRepository"
+    $uri = "repos/$script:ApiRepository"
     if ($Path) { $uri += "/$Path" }
     $arguments = @('api', '--method', $Method, $uri)
 

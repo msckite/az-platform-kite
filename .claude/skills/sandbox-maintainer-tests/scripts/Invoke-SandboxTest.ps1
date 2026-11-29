@@ -11,6 +11,9 @@
     - status-labels
                 Takes a test issue in the sandbox through its statuses, expects the status label to follow, merges the
                 test pull request it created for that and deletes the test branch.
+    - clean-setup
+                Builds the module, sets up a new platform from this checkout with Set-Platform, using the sandbox
+                subscription and the autotests repository, checks it and removes it again. Not part of all.
     - release-flow
                 Takes a test change in the sandbox through CI, stg, the infra and workload release pull requests and
                 prd, merging the pull requests on the way. Leaves new releases and deployments behind. Not part of all.
@@ -20,12 +23,13 @@
     Exit code 0 means no check failed, 1 means at least one failed, 2 means the run could not start.
 
 .PARAMETER Part
-    One or more of local, verify, status-labels, release-flow, prd-lock, or all (the default). Separate several with
-    commas. 'all' is every part except release-flow, which only runs when named.
+    One or more of local, verify, status-labels, clean-setup, release-flow, prd-lock, or all (the default). Separate
+    several with commas. 'all' is every part except clean-setup and release-flow, which only run when named.
 
 .PARAMETER DryRun
-    For status-labels, release-flow and prd-lock: check the preconditions and report what would be created, without
-    changing anything.
+    For status-labels, clean-setup, release-flow and prd-lock: check the preconditions and report what would be
+    created, without changing anything in GitHub, Azure or Entra. clean-setup also builds the module, previews the
+    setup and checks the workflow files; if that preview creates something by mistake, it removes it again.
 
 .EXAMPLE
     pwsh -NoProfile -File .claude/skills/sandbox-maintainer-tests/scripts/Invoke-SandboxTest.ps1 -Part local,verify
@@ -47,14 +51,15 @@ $PSNativeCommandUseErrorActionPreference = $false
 . "$PSScriptRoot/Test-Local.ps1"
 . "$PSScriptRoot/Test-Verify.ps1"
 . "$PSScriptRoot/Test-StatusLabels.ps1"
+. "$PSScriptRoot/Test-CleanSetup.ps1"
 . "$PSScriptRoot/Test-ReleaseFlow.ps1"
 . "$PSScriptRoot/Test-PrdLock.ps1"
 
 # 'pwsh -File' passes 'local,verify' as one string. The order here is the run order: prd-lock leaves a failed
 # release run behind, so it comes after verify and release-flow.
-$allParts = 'local', 'verify', 'status-labels', 'release-flow', 'prd-lock'
-# These release or deploy for real, so 'all' leaves them out
-$namedOnlyParts = @('release-flow')
+$allParts = 'local', 'verify', 'status-labels', 'clean-setup', 'release-flow', 'prd-lock'
+# These create and remove a platform, or release and deploy for real, so 'all' leaves them out
+$namedOnlyParts = @('clean-setup', 'release-flow')
 $requested = @($Part -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 $unknown = @($requested | Where-Object { $_ -notin $allParts -and $_ -ne 'all' })
 if ($unknown) {
@@ -92,6 +97,7 @@ foreach ($name in $selected) {
         switch ($name) {
             'verify' { Invoke-VerifyTest -Context $context }
             'status-labels' { Invoke-StatusLabelTest -Context $context -RepositoryRoot $repositoryRoot -DryRun:$runDryRun }
+            'clean-setup' { Invoke-CleanSetupTest -Context $context -RepositoryRoot $repositoryRoot -DryRun:$runDryRun }
             'release-flow' { Invoke-ReleaseFlowTest -Context $context -DryRun:$runDryRun }
             'prd-lock' { Invoke-PrdLockTest -Context $context -DryRun:$runDryRun }
         }

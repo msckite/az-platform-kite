@@ -85,7 +85,8 @@ function Test-RoleAssignment {
 }
 
 function Test-SandboxAzure {
-    param([object]$Context)
+    # -SkipDeploymentStack is for a setup that nothing has deployed to
+    param([object]$Context, [switch]$SkipDeploymentStack)
 
     $global = $Context.Global
     $subscriptionScope = "/subscriptions/$($global.subscriptionId)"
@@ -151,7 +152,7 @@ function Test-SandboxAzure {
         }
 
         $stackName = $pipeline.Variables['DEPLOYMENT_STACK_NAME']
-        if ($stackName) {
+        if ($stackName -and -not $SkipDeploymentStack) {
             $stack = Get-AzResourceGroupDeploymentStack -ResourceGroupName $group.ResourceGroupName -Name $stackName -ErrorAction SilentlyContinue
             if (-not $stack) {
                 Add-Result -Status WARN -Check "Deployment stack $stackName" -Detail 'not deployed yet'
@@ -212,4 +213,5 @@ function Invoke-VerifyTest {
     Invoke-CheckGroup -Name 'GitHub environments' -Script { Test-SandboxEnvironment -Context $Context }
     Invoke-CheckGroup -Name 'Azure and Entra' -Script { Test-SandboxAzure -Context $Context }
     Invoke-CheckGroup -Name 'Workflow runs' -Script { Test-SandboxRun }
+    Invoke-CheckGroup -Name 'Clean setup leftovers' -Script { Test-CleanSetupLeftover }
 }
