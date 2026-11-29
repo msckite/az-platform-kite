@@ -1,7 +1,7 @@
 ---
 name: sandbox-maintainer-tests
-description: Run Azure Platform Kite's maintainer tests unattended - local build checks, removal and creation of the sandbox, read-only verification of the sandbox, the status label test, the Release Flow test and the prd lock test.
-argument-hint: "[local] [clean-up] [setup] [verify] [status-labels] [release-flow] [prd-lock] [all]"
+description: Run Azure Platform Kite's maintainer tests unattended - local build checks, removal, creation and update of the sandbox, read-only verification of the sandbox, the status label test, the Release Flow test and the prd lock test.
+argument-hint: "[local] [clean-up] [setup] [update] [verify] [status-labels] [release-flow] [prd-lock] [all]"
 disable-model-invocation: true
 ---
 
@@ -16,6 +16,7 @@ A maintainer tool for this repository. It is not a consumer template and doesn't
 | `local` | Build, Pester tests, help test, script analysis, Markdown lint | Build output only |
 | `clean-up` | Removes the sandbox from Azure and Entra; you delete the repository | **Deletes** its resource groups, Entra groups and subscription roles |
 | `setup` | Creates the sandbox from nothing, with this checkout's cmdlets and templates | The repository, Azure and Entra resources, roles on the subscription, releases and deployments up to `prd` |
+| `update` | Applies this checkout's cmdlets and pipeline templates to the existing sandbox | Azure, Entra and GitHub settings, labels, a pull request, which it merges, and deployments to `dev` and `stg` that the merge starts |
 | `verify` | Compares the sandbox repository, Azure and Entra with the configuration on the sandbox's `main` | No |
 | `status-labels` | Takes a test issue through its statuses and expects the `status:` label to follow | A test issue, branch and pull request, which it merges, and workflow runs in the sandbox |
 | `release-flow` | Takes a test change through CI, `stg`, the infra and workload release pull requests and `prd` | Merged pull requests, releases and deployments up to `prd` in the sandbox |
@@ -24,25 +25,26 @@ A maintainer tool for this repository. It is not a consumer template and doesn't
 ## Run
 
 Requested parts: `$ARGUMENTS`. Without any, run `all`. Join several parts with commas. `all` is every part except
-`clean-up`, which deletes the sandbox's resources, `setup`, which creates the sandbox, and `release-flow`, which
-releases to `prd`: run those only when they're named. Naming `clean-up` is the approval to delete; it asks nothing
-more. Use the Bash tool, from the repository root, and keep exactly this form without pipes or extra commands, so the
-permission rule for it applies:
+`clean-up`, which deletes the sandbox's resources, `setup`, which creates the sandbox, `update`, which changes it, and
+`release-flow`, which releases to `prd`: run those only when they're named. Naming `clean-up` is the approval to
+delete; it asks nothing more. Use the Bash tool, from the repository root, and keep exactly this form without pipes or
+extra commands, so the permission rule for it applies:
 
 ```bash
 pwsh -NoProfile -File .claude/skills/sandbox-maintainer-tests/scripts/Invoke-SandboxTest.ps1 -Part local,verify
 ```
 
-A run with `local`, `clean-up`, `setup`, `status-labels`, `release-flow` or `prd-lock` can take longer than the
-default command timeout, so run it in the background. Run it once; don't repeat a part to get a different result.
+A run with `local`, `clean-up`, `setup`, `update`, `status-labels`, `release-flow` or `prd-lock` can take longer than
+the default command timeout, so run it in the background. Run it once; don't repeat a part to get a different result.
 
-Add `-DryRun` only when asked: `clean-up`, `setup`, `status-labels`, `release-flow` and `prd-lock` then check their
-preconditions and change nothing in GitHub, Azure or Entra. `clean-up` also lists everything it would delete. `setup`
-also builds the module, creates the config set locally, previews `Set-Platform` while a repository exists and copies
-the pipelines to a temporary folder.
+Add `-DryRun` only when asked: `clean-up`, `setup`, `update`, `status-labels`, `release-flow` and `prd-lock` then
+check their preconditions and change nothing in GitHub, Azure or Entra. `clean-up` also lists everything it would
+delete. `setup` also builds the module, creates the config set locally, previews `Set-Platform` while a repository
+exists and copies the pipelines to a temporary folder. `update` also builds the module, previews `Set-Platform` and
+lists the files it would merge.
 
-`setup` installs the latest released module in the pipelines. Add `-KiteVersion <version>` only when a version is
-named, such as a prerelease.
+`setup` and `update` make the pipelines install the latest released module. Add `-KiteVersion <version>` only when a
+version is named, such as a prerelease.
 
 ## Report
 
@@ -63,6 +65,11 @@ means. Say which parts didn't run. Don't report a part as passed when its checks
 - **Leftover test branch, tag or issue** (a run was interrupted): name it and ask before deleting or closing it.
 - **`clean-up`:** list what it deleted, or in a dry run would delete. List what it didn't remove and ask before
   removing any of it. Say whether the repository can be deleted now. Deleting it is the maintainer's step: don't do it.
+- **`update`:** list the platform changes and the files it merged, or in a dry run would merge, and everything it
+  reported as left unchanged.
+- **Stopped `update`:** it ends at the first stage that fails. The platform can already be changed while `main` isn't.
+  Name an open update pull request and its `update/` branch, and ask before closing or deleting them. A new run needs
+  both gone.
 - **Open release pull request** (`release-flow` or `setup` stopped before merging it): name it and don't merge or
   close it. `release-flow` refuses to start while it's open.
 - **Stopped `release-flow` or `setup`:** it ends at the first stage that fails, so say which stages didn't run. A
@@ -90,6 +97,18 @@ means. Say which parts didn't run. Don't report a part as passed when its checks
   `User Access Administrator` on the subscription. It doesn't install the platform workflows.
 - `setup` tests the cmdlets and templates of this checkout; its pipelines install a released module. Local clones of an
   earlier sandbox are stale afterwards.
+- `update` starts only without an active workflow run, an open or pending release and an `update/` branch, and only for
+  a configuration with the sandbox's `serviceShort` and the `release` branch strategy.
+- `update` runs this checkout's `Set-Platform` against the configuration on the sandbox's `main` and adds the status
+  labels.
+- `update` merges what differs from the pipeline files `New-PlatformWorkflow` copies, including the sample code under
+  `iac` and `src`, overwriting changes made to those files in the sandbox. It never replaces the release-please
+  manifest or removes a file.
+- Of the configuration, `update` changes only `kiteVersion` and the release in the `$schema` address of
+  `global-config.jsonc`. Differences between `config/platform` and the templates are only reported.
+- The `update` pull request is a `chore`, so nothing is released: `release-flow` takes its changes to `prd`. A change
+  that starts no CI or CD run, such as one to the setup action or the release-please configuration, stays untested
+  until then.
 - `status-labels` merges only the pull request it created, and only while that changes nothing but
   `.github/sandbox-test/status-labels.txt`. Each run leaves a closed issue and a merged pull request behind.
 - `status-labels` needs the label workflow and the seven `status:` labels in the sandbox and doesn't install them. It
