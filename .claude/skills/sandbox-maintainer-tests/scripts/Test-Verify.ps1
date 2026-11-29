@@ -27,6 +27,13 @@ function Test-SandboxRepository {
     $leftovers = @($branches) + @($tags) + @($issues) | Where-Object { $_ }
     $status = if ($leftovers) { 'WARN' } else { 'PASS' }
     Add-Result -Status $status -Check 'No leftover test branches, tags or issues' -Detail ($leftovers -join ', ')
+
+    if ($Context.Global.sourceControl.branchStrategy -eq 'release') {
+        # Part 'release-flow' refuses to start while one is open
+        $open = @(Get-ReleasePullRequest | ForEach-Object { "#$($_.number) $($_.title)" })
+        $status = if ($open) { 'WARN' } else { 'PASS' }
+        Add-Result -Status $status -Check 'No open release pull requests' -Detail ($open -join ', ')
+    }
 }
 
 function Test-SandboxEnvironment {
