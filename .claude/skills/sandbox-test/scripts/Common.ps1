@@ -5,6 +5,9 @@
 $script:SandboxRepository = 'msckite/az-platform-kite-sandbox'
 $script:SandboxSubscriptionName = 'sub-sandbox'
 
+# Starts the title of every issue a test creates, so a leftover one can be found
+$script:TestIssuePrefix = '[sandbox-test]'
+
 $script:Results = [System.Collections.Generic.List[object]]::new()
 $script:CurrentPart = ''
 
@@ -94,7 +97,7 @@ function Invoke-SandboxApi {
     param(
         [string]$Path = '',
 
-        [ValidateSet('GET', 'POST', 'DELETE')]
+        [ValidateSet('GET', 'POST', 'PUT', 'PATCH', 'DELETE')]
         [string]$Method = 'GET',
 
         [object]$Body
@@ -111,6 +114,39 @@ function Invoke-SandboxApi {
     }
 
     if ($json) { return $json | ConvertFrom-Json }
+}
+
+# Commits files on top of a commit of the sandbox without a local clone and returns the new SHA; no branch points at
+# it yet. Each file is a hashtable with path, mode and content
+function Push-SandboxCommit {
+    param(
+        [Parameter(Mandatory)]
+        [string]$ParentSha,
+
+        [Parameter(Mandatory)]
+        [hashtable[]]$File,
+
+        [Parameter(Mandatory)]
+        [string]$Message
+    )
+
+    $baseTree = (Invoke-SandboxApi -Path "git/commits/$ParentSha").tree.sha
+    $entries = @($File | ForEach-Object { @{ path = $_.path; mode = $_.mode; type = 'blob'; content = $_.content.Replace("`r`n", "`n") } })
+
+    $tree = Invoke-SandboxApi -Path 'git/trees' -Method POST -Body @{ base_tree = $baseTree; tree = $entries }
+    return (Invoke-SandboxApi -Path 'git/commits' -Method POST -Body @{ message = $Message; tree = $tree.sha; parents = @($ParentSha) }).sha
+}
+
+# Polls until the script block returns something; returns $null when it doesn't within the timeout
+function Wait-ForResult {
+    param([scriptblock]$Script, [int]$TimeoutSeconds = 300)
+
+    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+    while ([DateTime]::UtcNow -lt $deadline) {
+        $result = & $Script
+        if ($result) { return $result }
+        Start-Sleep -Seconds 10
+    }
 }
 
 # Reads a JSONC file from the sandbox's main branch, which is what the sandbox pipelines use
