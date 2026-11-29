@@ -144,6 +144,11 @@ Do this once per repository:
 | `.github/release-please/manifest.json` | The current version of each deliverable. release-please updates it with every release. |
 | `.github/workflows/release-please.yml` | Runs on every push to `main`. |
 
+Keep `"always-update": true` in `config.json`. Both release pull requests change `manifest.json`, so
+merging one makes the other conflict. With this setting, release-please updates the open release pull
+request on top of the latest `main` after every push, which resolves the conflict. It changes only
+release files and builds nothing.
+
 The configuration is kept in `.github/release-please/` instead of release-please's default location
 in the repository root, so `release-please.yml` passes both paths explicitly. The package paths
 inside `config.json` (`iac`, `src`) stay relative to the repository root.
