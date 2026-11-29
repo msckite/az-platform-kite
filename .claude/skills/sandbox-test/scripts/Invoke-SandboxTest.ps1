@@ -8,16 +8,19 @@
 
     - local     Build, Pester tests, help test, script analysis and Markdown lint of this repository.
     - verify    Read-only comparison of the sandbox repository, Azure and Entra with the sandbox configuration.
+    - status-labels
+                Takes a test issue in the sandbox through its statuses, expects the status label to follow, merges the
+                test pull request it created for that and deletes the test branch.
     - prd-lock  Tries to reach prd from a branch and from an unmerged tag in the sandbox, expects both to be blocked,
                 and deletes the test branch and tag.
 
     Exit code 0 means no check failed, 1 means at least one failed, 2 means the run could not start.
 
 .PARAMETER Part
-    One or more of local, verify, prd-lock, or all (the default). Separate several with commas.
+    One or more of local, verify, status-labels, prd-lock, or all (the default). Separate several with commas.
 
 .PARAMETER DryRun
-    For prd-lock: check the preconditions and report what would be created, without changing anything.
+    For status-labels and prd-lock: check the preconditions and report what would be created, without changing anything.
 
 .EXAMPLE
     pwsh -NoProfile -File .claude/skills/sandbox-test/scripts/Invoke-SandboxTest.ps1 -Part local,verify
@@ -38,11 +41,12 @@ $PSNativeCommandUseErrorActionPreference = $false
 . "$PSScriptRoot/Common.ps1"
 . "$PSScriptRoot/Test-Local.ps1"
 . "$PSScriptRoot/Test-Verify.ps1"
+. "$PSScriptRoot/Test-StatusLabels.ps1"
 . "$PSScriptRoot/Test-PrdLock.ps1"
 
 # 'pwsh -File' passes 'local,verify' as one string. The order here is the run order: prd-lock leaves a failed
 # release run behind, so it comes after verify.
-$allParts = 'local', 'verify', 'prd-lock'
+$allParts = 'local', 'verify', 'status-labels', 'prd-lock'
 $requested = @($Part -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 $unknown = @($requested | Where-Object { $_ -notin $allParts -and $_ -ne 'all' })
 if ($unknown) {
@@ -77,10 +81,10 @@ foreach ($name in $selected) {
     }
 
     Invoke-CheckGroup -Name $name -Script {
-        if ($name -eq 'verify') {
-            Invoke-VerifyTest -Context $context
-        } else {
-            Invoke-PrdLockTest -Context $context -DryRun:$runDryRun
+        switch ($name) {
+            'verify' { Invoke-VerifyTest -Context $context }
+            'status-labels' { Invoke-StatusLabelTest -Context $context -RepositoryRoot $repositoryRoot -DryRun:$runDryRun }
+            'prd-lock' { Invoke-PrdLockTest -Context $context -DryRun:$runDryRun }
         }
     }
 }
