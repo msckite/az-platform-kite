@@ -83,32 +83,6 @@ function Test-PullRequestLink {
     Test-Condition -Condition ([bool]$linked) -Check 'Draft pull request is linked to the issue' -Detail "pull request #$PullNumber"
 }
 
-# Merges the test pull request, but only while it changes nothing but the marker file
-function Test-TestPullRequestMerge {
-    param([int]$Number, [string]$HeadSha, [string]$Title)
-
-    $check = 'Test pull request is merged'
-
-    # GitHub works out whether a pull request can be merged after it changes
-    $pull = Wait-ForResult -TimeoutSeconds 120 -Script {
-        $current = Invoke-SandboxApi -Path "pulls/$Number"
-        if ($null -ne $current.mergeable) { $current }
-    }
-    $files = @(Invoke-SandboxApi -Path "pulls/$Number/files?per_page=100" | ForEach-Object { $_.filename })
-    if (($files -join ',') -cne $script:LabelMarkerPath) {
-        Add-Result -Status FAIL -Check $check -Detail "not merged: it changes $($files -join ', ')"
-        return
-    }
-    if (-not $pull.mergeable) {
-        Add-Result -Status FAIL -Check $check -Detail "not merged: GitHub reports it as not mergeable, $($pull.html_url)"
-        return
-    }
-
-    # 'sha' makes GitHub refuse the merge when the branch holds anything but the commit made by this run
-    $merge = Invoke-SandboxApi -Path "pulls/$Number/merge" -Method PUT -Body @{ merge_method = 'squash'; sha = $HeadSha; commit_title = "$Title (#$Number)" }
-    Test-Condition -Condition ([bool]$merge.merged) -Check $check -Detail $pull.html_url
-}
-
 # No run of the label workflow may fail during the test; GitHub cancels superseded runs, which is fine
 function Test-LabelWorkflowRun {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'Since', Justification = 'Used inside a script block, which the analyzer cannot follow.')]
@@ -190,7 +164,8 @@ function Invoke-StatusLabelTest {
         $null = Invoke-Gh -Arguments $ready
         Test-IssueStatus -Number $issueNumber -Check 'Pull request ready again moves it to In review' -Expected 'In review'
 
-        Test-TestPullRequestMerge -Number $pullNumber -HeadSha $headSha -Title $pullTitle
+        $null = Merge-SandboxPullRequest -Number $pullNumber -HeadSha $headSha -Title $pullTitle `
+            -AllowedPath $script:LabelMarkerPath -Check 'Test pull request is merged'
         Test-IssueStatus -Number $issueNumber -Check 'Merged pull request moves it to Done' -Expected 'Done'
 
         $null = Invoke-SandboxApi -Path "issues/$issueNumber" -Method PATCH -Body @{ state = 'open' }

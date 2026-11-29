@@ -1,7 +1,7 @@
 ---
 name: sandbox-maintainer-tests
-description: Run Azure Platform Kite's maintainer tests unattended - local build checks, read-only verification of the sandbox, the status label test and the prd lock test.
-argument-hint: "[local] [verify] [status-labels] [prd-lock] [all]"
+description: Run Azure Platform Kite's maintainer tests unattended - local build checks, read-only verification of the sandbox, the status label test, the Release Flow test and the prd lock test.
+argument-hint: "[local] [verify] [status-labels] [release-flow] [prd-lock] [all]"
 disable-model-invocation: true
 ---
 
@@ -16,21 +16,24 @@ A maintainer tool for this repository. It is not a consumer template and doesn't
 | `local` | Build, Pester tests, help test, script analysis, Markdown lint | Build output only |
 | `verify` | Compares the sandbox repository, Azure and Entra with the configuration on the sandbox's `main` | No |
 | `status-labels` | Takes a test issue through its statuses and expects the `status:` label to follow | A test issue, branch and pull request, which it merges, and workflow runs in the sandbox |
+| `release-flow` | Takes a test change through CI, `stg`, the infra and workload release pull requests and `prd` | Merged pull requests, releases and deployments up to `prd` in the sandbox |
 | `prd-lock` | Tries to reach `prd` from a branch and an unmerged tag, expecting both to be blocked | A test branch, tag and workflow runs in the sandbox |
 
 ## Run
 
-Requested parts: `$ARGUMENTS`. Without any, run `all`. Join several parts with commas. Use the Bash tool, from the
-repository root, and keep exactly this form without pipes or extra commands, so the permission rule for it applies:
+Requested parts: `$ARGUMENTS`. Without any, run `all`. Join several parts with commas. `all` is every part except
+`release-flow`, which releases to `prd`: run it only when it's named. Use the Bash tool, from the repository root,
+and keep exactly this form without pipes or extra commands, so the permission rule for it applies:
 
 ```bash
 pwsh -NoProfile -File .claude/skills/sandbox-maintainer-tests/scripts/Invoke-SandboxTest.ps1 -Part local,verify
 ```
 
-A run with `local`, `status-labels` or `prd-lock` can take longer than the default command timeout, so run it in
-the background. Run it once; don't repeat a part to get a different result.
+A run with `local`, `status-labels`, `release-flow` or `prd-lock` can take longer than the default command timeout,
+so run it in the background. Run it once; don't repeat a part to get a different result.
 
-Add `-DryRun` only when asked: `status-labels` and `prd-lock` then check their preconditions and change nothing.
+Add `-DryRun` only when asked: `status-labels`, `release-flow` and `prd-lock` then check their preconditions and
+change nothing.
 
 ## Report
 
@@ -49,6 +52,10 @@ means. Say which parts didn't run. Don't report a part as passed when its checks
 - **Failed status check:** GitHub moves most statuses itself and issue statuses are in public preview, so a failure
   can be GitHub's as well as the workflow's.
 - **Leftover test branch, tag or issue** (a run was interrupted): name it and ask before deleting or closing it.
+- **Open release pull request** (`release-flow` stopped before merging it): name it and don't merge or close it.
+  `release-flow` refuses to start while it's open.
+- **Stopped `release-flow`:** it ends at the first stage that fails, so say which stages didn't run. A deployment that
+  was still running continues.
 
 ## Limits
 
@@ -57,6 +64,16 @@ means. Say which parts didn't run. Don't report a part as passed when its checks
   `.github/sandbox-test/status-labels.txt`. Each run leaves a closed issue and a merged pull request behind.
 - `status-labels` needs the label workflow and the seven `status:` labels in the sandbox and doesn't install them. It
   doesn't cover the Duplicate status.
-- GitHub workflows in the sandbox install the released module from the PowerShell Gallery, so `prd-lock` tests the
-  workflows on the sandbox's `main`, not unreleased cmdlet changes.
+- `release-flow` starts only when no release is open or pending and no CD or release run is active. It merges its own
+  pull request while that changes nothing but `iac/sandbox-test/release-flow.txt` and
+  `src/sandbox-test/release-flow.txt`.
+- `release-flow` merges a release pull request only when GitHub Actions opened it during the run, it lists the test
+  change and it changes nothing but the deliverable's `CHANGELOG.md` and `version.txt` and the release-please
+  manifest.
+- Each `release-flow` run leaves a new patch version of infra and workload in the sandbox, with changelog entries,
+  tags, GitHub releases and deployments to `dev`, `stg` and `prd`. Nothing removes these.
+- `release-flow` recognizes the workload package by what the sample build writes into it, so it needs that sample
+  step in the sandbox.
+- GitHub workflows in the sandbox install the released module from the PowerShell Gallery, so `release-flow` and
+  `prd-lock` test the workflows on the sandbox's `main`, not unreleased cmdlet changes.
 - Secret values can't be read; `verify` checks that the secrets exist.

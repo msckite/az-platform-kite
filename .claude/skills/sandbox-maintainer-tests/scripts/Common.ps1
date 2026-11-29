@@ -149,6 +149,62 @@ function Wait-ForResult {
     }
 }
 
+function Wait-SandboxRun {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'RunId', Justification = 'Used inside a script block, which the analyzer cannot follow.')]
+    param([long]$RunId, [int]$TimeoutSeconds = 420)
+
+    Wait-ForResult -TimeoutSeconds $TimeoutSeconds -Script {
+        $run = Invoke-SandboxApi -Path "actions/runs/$RunId"
+        if ($run.status -eq 'completed') { $run }
+    }
+}
+
+# Squash-merges a pull request, but only while it changes nothing but the allowed files. Returns the SHA of the merge
+# commit, or nothing when it didn't merge
+function Merge-SandboxPullRequest {
+    param([int]$Number, [string]$HeadSha, [string]$Title, [string[]]$AllowedPath, [string]$Check)
+
+    # GitHub works out whether a pull request can be merged after it changes
+    $pull = Wait-ForResult -TimeoutSeconds 120 -Script {
+        $current = Invoke-SandboxApi -Path "pulls/$Number"
+        if ($null -ne $current.mergeable) { $current }
+    }
+    $files = @(Invoke-SandboxApi -Path "pulls/$Number/files?per_page=100")
+    $other = @($files | Where-Object { $_.filename -cnotin $AllowedPath -or $_.status -notin 'added', 'modified' })
+    if (-not $files -or $other) {
+        $found = ($files | ForEach-Object { "$($_.status) $($_.filename)" }) -join ', '
+        Add-Result -Status FAIL -Check $Check -Detail "not merged: pull request #$Number has these changes: $found"
+        return
+    }
+    if (-not $pull.mergeable) {
+        Add-Result -Status FAIL -Check $Check -Detail "not merged: GitHub doesn't report it as mergeable, https://github.com/$script:SandboxRepository/pull/$Number"
+        return
+    }
+
+    # 'sha' makes GitHub refuse the merge when the branch no longer points at the expected commit
+    $merge = Invoke-SandboxApi -Path "pulls/$Number/merge" -Method PUT -Body @{ merge_method = 'squash'; sha = $HeadSha; commit_title = "$Title (#$Number)" }
+    Test-Condition -Condition ([bool]$merge.merged) -Check $Check -Detail $pull.html_url
+    if ($merge.merged) { return $merge.sha }
+}
+
+# The open pull requests of release-please
+function Get-ReleasePullRequest {
+    return @(Invoke-SandboxApi -Path 'pulls?state=open&per_page=100' |
+            Where-Object { $_.head -and $_.head.ref.StartsWith('release-please--') })
+}
+
+# The last change of every prd deployment stack, to tell whether something deployed
+function Get-PrdStackState {
+    param([object[]]$Pipeline)
+
+    foreach ($item in $Pipeline | Where-Object { $_.Variables['DEPLOYMENT_STACK_NAME'] }) {
+        $stackName = $item.Variables['DEPLOYMENT_STACK_NAME']
+        $stack = Get-AzResourceGroupDeploymentStack -ResourceGroupName $item.Variables['RESOURCE_GROUP_NAME'] -Name $stackName -ErrorAction SilentlyContinue
+        $state = if ($stack) { "$($stack.SystemData.LastModifiedAt.ToUniversalTime().ToString('o'))" } else { 'not deployed' }
+        "$stackName=$state"
+    }
+}
+
 # Reads a JSONC file from the sandbox's main branch, which is what the sandbox pipelines use
 function Get-SandboxFile {
     param(

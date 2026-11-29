@@ -47,16 +47,6 @@ function Push-LockCommit {
     return Push-SandboxCommit -ParentSha $mainSha -File $files -Message 'test: Try to reach prd from a branch'
 }
 
-function Wait-SandboxRun {
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'RunId', Justification = 'Used inside a script block, which the analyzer cannot follow.')]
-    param([long]$RunId)
-
-    Wait-ForResult -TimeoutSeconds 420 -Script {
-        $run = Invoke-SandboxApi -Path "actions/runs/$RunId"
-        if ($run.status -eq 'completed') { $run }
-    }
-}
-
 function Get-JobMessage {
     param([long]$JobId)
 
@@ -105,18 +95,6 @@ function Test-LockReleaseRun {
 
     $log = Invoke-Gh -Arguments @('api', "repos/$script:SandboxRepository/actions/jobs/$($check.id)/logs")
     Test-Condition -Condition (-not $log.Contains($script:StubText)) -Check 'Release check script comes from main, not from the tag'
-}
-
-# The last change of every prd deployment stack, to prove that nothing deployed
-function Get-PrdStackState {
-    param([object[]]$Pipeline)
-
-    foreach ($item in $Pipeline | Where-Object { $_.Variables['DEPLOYMENT_STACK_NAME'] }) {
-        $stackName = $item.Variables['DEPLOYMENT_STACK_NAME']
-        $stack = Get-AzResourceGroupDeploymentStack -ResourceGroupName $item.Variables['RESOURCE_GROUP_NAME'] -Name $stackName -ErrorAction SilentlyContinue
-        $state = if ($stack) { "$($stack.SystemData.LastModifiedAt.ToUniversalTime().ToString('o'))" } else { 'not deployed' }
-        "$stackName=$state"
-    }
 }
 
 function Invoke-PrdLockTest {
