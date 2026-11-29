@@ -1,11 +1,11 @@
 ---
-name: sandbox-test
+name: sandbox-maintainer-tests
 description: Run Azure Platform Kite's maintainer tests unattended - local build checks, read-only verification of the sandbox, the status label test and the prd lock test.
 argument-hint: "[local] [verify] [status-labels] [prd-lock] [all]"
 disable-model-invocation: true
 ---
 
-# Sandbox test
+# Sandbox maintainer tests
 
 A maintainer tool for this repository. It is not a consumer template and doesn't belong in `templates/`.
 
@@ -24,7 +24,7 @@ Requested parts: `$ARGUMENTS`. Without any, run `all`. Join several parts with c
 repository root, and keep exactly this form without pipes or extra commands, so the permission rule for it applies:
 
 ```bash
-pwsh -NoProfile -File .claude/skills/sandbox-test/scripts/Invoke-SandboxTest.ps1 -Part local,verify
+pwsh -NoProfile -File .claude/skills/sandbox-maintainer-tests/scripts/Invoke-SandboxTest.ps1 -Part local,verify
 ```
 
 A run with `local`, `status-labels` or `prd-lock` can take longer than the default command timeout, so run it in

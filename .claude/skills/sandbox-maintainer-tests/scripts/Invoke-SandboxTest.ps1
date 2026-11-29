@@ -23,7 +23,7 @@
     For status-labels and prd-lock: check the preconditions and report what would be created, without changing anything.
 
 .EXAMPLE
-    pwsh -NoProfile -File .claude/skills/sandbox-test/scripts/Invoke-SandboxTest.ps1 -Part local,verify
+    pwsh -NoProfile -File .claude/skills/sandbox-maintainer-tests/scripts/Invoke-SandboxTest.ps1 -Part local,verify
 #>
 [CmdletBinding()]
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '', Justification = 'Progress and results are console output.')]

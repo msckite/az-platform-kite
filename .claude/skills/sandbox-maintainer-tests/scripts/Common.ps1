@@ -1,4 +1,4 @@
-# Shared helpers of the sandbox-test skill. Dot-sourced by Invoke-SandboxTest.ps1.
+# Shared helpers of the sandbox-maintainer-tests skill. Dot-sourced by Invoke-SandboxTest.ps1.
 
 # The only repository and subscription the sandbox parts may touch. These are deliberately not read from the sandbox
 # configuration, so a changed configuration can't point a test somewhere else.
