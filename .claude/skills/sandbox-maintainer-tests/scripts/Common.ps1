@@ -4,6 +4,8 @@
 # configuration, so a changed configuration can't point a test somewhere else.
 $script:SandboxRepository = 'msckite/az-platform-kite-sandbox'
 $script:SandboxSubscriptionName = 'sub-sandbox'
+# Part of the name of every resource and Entra group of the sandbox
+$script:SandboxServiceShort = 'prekite'
 
 # Starts the title of every issue a test creates, so a leftover one can be found
 $script:TestIssuePrefix = '[sandbox-test]'

@@ -7,6 +7,8 @@
     Parts:
 
     - local     Build, Pester tests, help test, script analysis and Markdown lint of this repository.
+    - clean-up  Removes the sandbox from Azure and Entra: its resource groups, Entra groups and subscription roles.
+                Deleting the repository stays a manual step. Not part of all.
     - verify    Read-only comparison of the sandbox repository, Azure and Entra with the sandbox configuration.
     - status-labels
                 Takes a test issue in the sandbox through its statuses, expects the status label to follow, merges the
@@ -20,12 +22,12 @@
     Exit code 0 means no check failed, 1 means at least one failed, 2 means the run could not start.
 
 .PARAMETER Part
-    One or more of local, verify, status-labels, release-flow, prd-lock, or all (the default). Separate several with
-    commas. 'all' is every part except release-flow, which only runs when named.
+    One or more of local, clean-up, verify, status-labels, release-flow, prd-lock, or all (the default). Separate
+    several with commas. 'all' is every part except clean-up and release-flow, which only run when named.
 
 .PARAMETER DryRun
-    For status-labels, release-flow and prd-lock: check the preconditions and report what would be created, without
-    changing anything.
+    For clean-up, status-labels, release-flow and prd-lock: check the preconditions and report what would be created
+    or deleted, without changing anything.
 
 .EXAMPLE
     pwsh -NoProfile -File .claude/skills/sandbox-maintainer-tests/scripts/Invoke-SandboxTest.ps1 -Part local,verify
@@ -45,6 +47,7 @@ $PSNativeCommandUseErrorActionPreference = $false
 
 . "$PSScriptRoot/Common.ps1"
 . "$PSScriptRoot/Test-Local.ps1"
+. "$PSScriptRoot/Test-CleanUp.ps1"
 . "$PSScriptRoot/Test-Verify.ps1"
 . "$PSScriptRoot/Test-StatusLabels.ps1"
 . "$PSScriptRoot/Test-ReleaseFlow.ps1"
@@ -52,9 +55,9 @@ $PSNativeCommandUseErrorActionPreference = $false
 
 # 'pwsh -File' passes 'local,verify' as one string. The order here is the run order: prd-lock leaves a failed
 # release run behind, so it comes after verify and release-flow.
-$allParts = 'local', 'verify', 'status-labels', 'release-flow', 'prd-lock'
-# These release or deploy for real, so 'all' leaves them out
-$namedOnlyParts = @('release-flow')
+$allParts = 'local', 'clean-up', 'verify', 'status-labels', 'release-flow', 'prd-lock'
+# These delete the sandbox's resources, or release and deploy for real, so 'all' leaves them out
+$namedOnlyParts = @('clean-up', 'release-flow')
 $requested = @($Part -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 $unknown = @($requested | Where-Object { $_ -notin $allParts -and $_ -ne 'all' })
 if ($unknown) {
@@ -74,6 +77,13 @@ foreach ($name in $selected) {
 
     if ($name -eq 'local') {
         Invoke-LocalTest -RepositoryRoot $repositoryRoot
+        continue
+    }
+
+    # Has its own preflight, since it also runs when the sandbox is only partly there or already gone
+    if ($name -eq 'clean-up') {
+        Invoke-CheckGroup -Name $name -Script { Invoke-CleanUpTest -DryRun:$runDryRun }
+        $context = $null
         continue
     }
 
