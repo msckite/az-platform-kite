@@ -32,34 +32,19 @@ jobs:
 "@
 }
 
-# Commits the test files on top of main without a local clone; no branch points at the commit yet
+# Commits the test files on top of main
 function Push-LockCommit {
     param([string[]]$EnvironmentName)
 
     $mainSha = (Invoke-SandboxApi -Path 'git/ref/heads/main').object.sha
-    $baseTree = (Invoke-SandboxApi -Path "git/commits/$mainSha").tree.sha
 
     $stub = "#!/usr/bin/env bash`necho `"$script:StubText`"`nexit 0`n"
     $files = @(
-        @{ path = '.github/workflows/test-prd-lock.yml'; mode = '100644'; type = 'blob'; content = (Get-LockWorkflowContent -EnvironmentName $EnvironmentName) }
-        @{ path = '.github/scripts/stg-verification.sh'; mode = '100755'; type = 'blob'; content = $stub }
+        @{ path = '.github/workflows/test-prd-lock.yml'; mode = '100644'; content = (Get-LockWorkflowContent -EnvironmentName $EnvironmentName) }
+        @{ path = '.github/scripts/stg-verification.sh'; mode = '100755'; content = $stub }
     )
-    foreach ($file in $files) { $file.content = $file.content.Replace("`r`n", "`n") }
 
-    $tree = Invoke-SandboxApi -Path 'git/trees' -Method POST -Body @{ base_tree = $baseTree; tree = $files }
-    return (Invoke-SandboxApi -Path 'git/commits' -Method POST -Body @{ message = 'test: Try to reach prd from a branch'; tree = $tree.sha; parents = @($mainSha) }).sha
-}
-
-# Polls until the script block returns something; returns $null when it doesn't within the timeout
-function Wait-ForResult {
-    param([scriptblock]$Script, [int]$TimeoutSeconds = 300)
-
-    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
-    while ([DateTime]::UtcNow -lt $deadline) {
-        $result = & $Script
-        if ($result) { return $result }
-        Start-Sleep -Seconds 10
-    }
+    return Push-SandboxCommit -ParentSha $mainSha -File $files -Message 'test: Try to reach prd from a branch'
 }
 
 function Wait-SandboxRun {

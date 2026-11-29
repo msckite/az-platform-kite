@@ -22,9 +22,11 @@ function Test-SandboxRepository {
 
     $branches = @(Invoke-SandboxApi -Path 'git/matching-refs/heads/test/' | ForEach-Object { $_.ref })
     $tags = @(Invoke-SandboxApi -Path 'git/matching-refs/tags/' | ForEach-Object { $_.ref } | Where-Object { $_ -match 'prd-lock' })
-    $leftovers = @($branches) + @($tags) | Where-Object { $_ }
+    $issues = @(Invoke-SandboxApi -Path 'issues?state=open&per_page=100' |
+            Where-Object { $_.title -and $_.title.StartsWith($script:TestIssuePrefix) } | ForEach-Object { "issue #$($_.number)" })
+    $leftovers = @($branches) + @($tags) + @($issues) | Where-Object { $_ }
     $status = if ($leftovers) { 'WARN' } else { 'PASS' }
-    Add-Result -Status $status -Check 'No leftover test branches or tags' -Detail ($leftovers -join ', ')
+    Add-Result -Status $status -Check 'No leftover test branches, tags or issues' -Detail ($leftovers -join ', ')
 }
 
 function Test-SandboxEnvironment {
