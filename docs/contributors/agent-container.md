@@ -20,7 +20,7 @@ The repository rulesets keep merging to `main` and creating `v*` tags for reposi
 - A clone of the repository in the `kite-agent-workspace` volume. The host checkout is not mounted.
 - The Claude Code sign-in and settings in the `kite-agent-claude` volume. The permission mode starts as
   `auto`.
-- The agent account's fine-grained token in `GH_TOKEN`.
+- The agent account's GitHub CLI sign-in in the `kite-agent-gh` volume.
 - The .NET SDK, PowerShell with the modules for the build and tests, Node.js and the GitHub CLI.
 
 > [!IMPORTANT]
@@ -44,10 +44,18 @@ The repository rulesets keep merging to `main` and creating `v*` tags for reposi
 Run these in PowerShell from the root of your checkout:
 
 ```powershell
-$env:KITE_AGENT_GH_TOKEN = Read-Host -MaskInput 'Agent token'
 devcontainer up --workspace-folder . --config .devcontainer/agent/devcontainer.json
-Remove-Item Env:KITE_AGENT_GH_TOKEN
+devcontainer exec --workspace-folder . --config .devcontainer/agent/devcontainer.json gh auth login --hostname github.com --git-protocol https
 ```
+
+When `gh` asks how to authenticate, choose **Paste an authentication token** and paste the agent
+account's token. Do not sign in with the web browser, which can sign the container in as you. If `gh`
+asks to authenticate Git with your GitHub credentials, answer **No**: the container already configures
+Git.
+
+> [!WARNING]
+> Never put a token in `devcontainer.json`, not even through `${localEnv:...}`: the dev container CLI
+> writes `containerEnv` values into the image.
 
 ## Test the isolation
 
@@ -72,20 +80,24 @@ Azure and GitHub sign-in. Run them on the host, not in this container.
 
 ## Maintain the container
 
-To apply a new token or a change in `.devcontainer/agent`, run the commands in
-[Create the container](#create-the-container) with `--remove-existing-container` added to
-`devcontainer up`. Both volumes are kept.
+To replace an expired token, run the `gh auth login` command in
+[Create the container](#create-the-container) again.
 
-To start from a clean clone and sign-in, remove the container in Docker Desktop and delete the volumes:
+To apply a change in `.devcontainer/agent`, add `--remove-existing-container` to `devcontainer up`.
+The volumes are kept.
+
+To start from a clean clone and new sign-ins, remove the container in Docker Desktop and delete the
+volumes:
 
 ```powershell
-docker volume rm kite-agent-workspace kite-agent-claude
+docker volume rm kite-agent-workspace kite-agent-claude kite-agent-gh
 ```
 
 ## Limits
 
 - Network access is not restricted.
 - The agent can read its GitHub token and its Claude Code sign-in, so it could send them elsewhere.
-- Anyone who can run Docker on your machine can read the token from the container's configuration.
+- The token is stored unencrypted in the `kite-agent-gh` volume, so anyone who can run Docker on your
+  machine can read it.
 - The agent can change the files in `.devcontainer/agent` on a branch. Review such changes before you
   merge them, and before you recreate the container from them.
