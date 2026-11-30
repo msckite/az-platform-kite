@@ -16,6 +16,7 @@ human contributors should read [CONTRIBUTING.md](./CONTRIBUTING.md), which this 
   Change the template and the copies together; a Pester test fails when they differ. In
   `github-labels.jsonc` only the `status:` labels must match.
 - `.claude/skills/sandbox-maintainer-tests/` - maintainer skill that runs the checks and sandbox tests unattended; not a template.
+- `.devcontainer/agent/` - container for unattended agents; see [docs/contributors/agent-container.md](./docs/contributors/agent-container.md).
 - `config/` - git-ignored local test configuration that mirrors the sandbox repository. It is not part of the repository; never commit it or treat it as a reference configuration.
 - `build.ps1` (psake) and `platyps.ps1` (help generation) - the build entry points.
 

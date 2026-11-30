@@ -1,0 +1,29 @@
+// Container for unattended coding agents. Start it from a terminal, not with "Reopen in Container":
+// see docs/contributors/agent-container.md
+{
+  "name": "Platform Kite agent",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/powershell:2": {
+      "modules": "Az.Accounts,Az.Resources,Az.ManagedServiceIdentity,Pester,psake,Microsoft.PowerShell.PlatyPS,PSScriptAnalyzer"
+    },
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    "ghcr.io/devcontainers/features/node:2": {},
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1": {}
+  },
+  // The code lives in a volume: nothing from the host checkout is mounted
+  "workspaceMount": "source=kite-agent-workspace,target=/workspaces/az-platform-kite,type=volume",
+  "workspaceFolder": "/workspaces/az-platform-kite",
+  "mounts": [
+    "source=kite-agent-claude,target=/home/vscode/.claude,type=volume"
+  ],
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/home/vscode/.claude",
+    // The host variable has its own name, so the host's gh keeps using your own login
+    "GH_TOKEN": "${localEnv:KITE_AGENT_GH_TOKEN}"
+  },
+  "remoteUser": "vscode",
+  "postCreateCommand": "bash /usr/local/share/kite-agent/post-create.sh"
+}
