@@ -21,6 +21,9 @@ jobs:
     needs: build-test
     runs-on: windows-latest
 
+    # Holds PSGALLERY_API_KEY and waits for a required reviewer before the job starts
+    environment: psgallery
+
     permissions:
       contents: read
 
