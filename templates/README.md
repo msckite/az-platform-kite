@@ -1,10 +1,16 @@
 <!-- omit from toc -->
 # Templates
 
+## Configuration templates
+
+`config` is the starting point for the `config` folder of your repository: `global-config.jsonc` and
+the files in `platform/`.
+
 ## Workflow templates
 
-`github/workflows` holds ready-to-copy GitHub Actions workflows that provision the files in `platform/`
-in phase order, one set per `sourceControl.branchStrategy` value. See
+`github/workflows` holds ready-to-copy GitHub Actions workflows that provision the files in
+`config/platform/` in phase order. The workload and infra workflows come as one set per
+`sourceControl.branchStrategy` value. See
 [docs/consumers/workflows](../docs/consumers/workflows/README.md).
 
 ## Issue status labels
@@ -41,7 +47,7 @@ Use `Test-PlatformTemplate` after downloading templates, supplying the correspon
 Test-PlatformTemplate `
   -TemplatePath .\config\global-config.jsonc `
   -SchemaPath .\schemas\global-config.schema.json `
-  -LatestTemplatePath .\.tmp\templates\global-config.jsonc
+  -LatestTemplatePath .\.tmp\templates\config\global-config.jsonc
 ```
 
 > [!NOTE]

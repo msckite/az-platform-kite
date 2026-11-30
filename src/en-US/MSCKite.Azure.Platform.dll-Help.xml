@@ -682,7 +682,7 @@ Get-PlatformTemplate -Branch latest -OutputFolder ./.tmp/latest -Force
 Test-PlatformTemplate `
   -TemplatePath ./config/platform/environments.jsonc `
   -SchemaPath ./.tmp/schemas/environments.schema.json `
-  -LatestTemplatePath ./.tmp/latest/templates/platform/environments.jsonc
+  -LatestTemplatePath ./.tmp/latest/templates/config/platform/environments.jsonc
 ```</maml:para>
           <maml:para>&#x80;</maml:para>
           <maml:para>Downloads the templates of the newest stable release next to the ones of your pinned release, then
@@ -929,8 +929,8 @@ which is piped to this cmdlet by property name. Both identities of the `platform
     <maml:description>
       <maml:para>Creates `-OutputFolder` (default `config`) if it doesn't exist and writes a `global-config.jsonc`
 file into it. Without `-InputFolder`, a default template is written. With `-InputFolder`, the
-cmdlet copies `global-config.jsonc` from that folder instead, for example the `templates` folder
-downloaded by `Get-PlatformTemplate`.
+cmdlet copies `global-config.jsonc` from that folder instead, for example the `templates/config`
+folder downloaded by `Get-PlatformTemplate`.
 
 When the template's `kiteVersion` is empty, the cmdlet fills it in with the version of the
 MSCKite.Azure.Platform module that is running, for example `1.1.0` or `1.1.0-prev1`. That pins the
@@ -1075,7 +1075,7 @@ New-PlatformConfigStructure
         <maml:introduction>
           <maml:para>```powershell
 Get-PlatformTemplate -OutputFolder ./config-src
-New-PlatformConfigStructure -InputFolder ./config-src/templates -OutputFolder ./config
+New-PlatformConfigStructure -InputFolder ./config-src/templates/config -OutputFolder ./config
 ```</maml:para>
         </maml:introduction>
         <dev:code />
@@ -3527,7 +3527,7 @@ Test-PlatformTemplate -TemplatePath ./config/global-config.jsonc -SchemaPath ./s
         <maml:title>--------- Example 2 - Check for a newer downloaded template ---------</maml:title>
         <maml:introduction>
           <maml:para>```powershell
-Test-PlatformTemplate -TemplatePath ./config/global-config.jsonc -SchemaPath ./schemas/global-config.schema.json -LatestTemplatePath ./.tmp/templates/global-config.jsonc
+Test-PlatformTemplate -TemplatePath ./config/global-config.jsonc -SchemaPath ./schemas/global-config.schema.json -LatestTemplatePath ./.tmp/templates/config/global-config.jsonc
 ```</maml:para>
         </maml:introduction>
         <dev:code />

@@ -68,7 +68,7 @@ Get-PlatformTemplate -Branch latest -OutputFolder ./.tmp/latest -Force
 Test-PlatformTemplate `
   -TemplatePath ./config/platform/environments.jsonc `
   -SchemaPath ./.tmp/schemas/environments.schema.json `
-  -LatestTemplatePath ./.tmp/latest/templates/platform/environments.jsonc
+  -LatestTemplatePath ./.tmp/latest/templates/config/platform/environments.jsonc
 ```
 
 Downloads the templates of the newest stable release next to the ones of your pinned release, then

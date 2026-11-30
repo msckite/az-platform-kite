@@ -110,11 +110,11 @@ function Test-UpdateLeftAlone {
     }
 
     $differences = @(
-        foreach ($template in Get-ChildItem -Path (Join-Path $TemplateFolder 'platform') -Filter '*.jsonc' -File) {
+        foreach ($template in Get-ChildItem -Path (Join-Path $TemplateFolder 'config/platform') -Filter '*.jsonc' -File) {
             $path = "config/platform/$($template.Name)"
             if (-not $Tree.ContainsKey($path) -or $Tree[$path].sha -ne (Get-BlobSha -Content ([IO.File]::ReadAllText($template.FullName)))) { $path }
         }
-        $latest = (Get-Content -Path (Join-Path $TemplateFolder 'global-config.jsonc') -Raw | ConvertFrom-Json).templateVersion
+        $latest = (Get-Content -Path (Join-Path $TemplateFolder $script:GlobalConfigFile) -Raw | ConvertFrom-Json).templateVersion
         if ($Global.templateVersion -ne $latest) { "$script:GlobalConfigFile (templateVersion $($Global.templateVersion), template $latest)" }
     )
     if ($differences) {

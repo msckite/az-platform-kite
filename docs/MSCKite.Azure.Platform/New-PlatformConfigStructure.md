@@ -30,8 +30,8 @@ New-PlatformConfigStructure [[-OutputFolder] <string>] [-InputFolder <string>] [
 
 Creates `-OutputFolder` (default `config`) if it doesn't exist and writes a `global-config.jsonc`
 file into it. Without `-InputFolder`, a default template is written. With `-InputFolder`, the
-cmdlet copies `global-config.jsonc` from that folder instead, for example the `templates` folder
-downloaded by `Get-PlatformTemplate`.
+cmdlet copies `global-config.jsonc` from that folder instead, for example the `templates/config`
+folder downloaded by `Get-PlatformTemplate`.
 
 When the template's `kiteVersion` is empty, the cmdlet fills it in with the version of the
 MSCKite.Azure.Platform module that is running, for example `1.1.0` or `1.1.0-prev1`. That pins the
@@ -54,7 +54,7 @@ New-PlatformConfigStructure
 
 ```powershell
 Get-PlatformTemplate -OutputFolder ./config-src
-New-PlatformConfigStructure -InputFolder ./config-src/templates -OutputFolder ./config
+New-PlatformConfigStructure -InputFolder ./config-src/templates/config -OutputFolder ./config
 ```
 
 ### Example 3 - Overwrite an existing configuration folder

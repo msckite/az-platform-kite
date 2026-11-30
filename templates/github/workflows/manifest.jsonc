@@ -16,15 +16,15 @@
         "destination": ".github/workflows/platform-provision.yml"
       },
       {
-        "source": "platform/resource-groups.jsonc",
+        "source": "config/platform/resource-groups.jsonc",
         "destination": "config/platform/resource-groups.jsonc"
       },
       {
-        "source": "platform/security-groups.jsonc",
+        "source": "config/platform/security-groups.jsonc",
         "destination": "config/platform/security-groups.jsonc"
       },
       {
-        "source": "platform/environments.jsonc",
+        "source": "config/platform/environments.jsonc",
         "destination": "config/platform/environments.jsonc"
       }
     ],

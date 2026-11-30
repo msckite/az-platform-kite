@@ -256,8 +256,8 @@ Working from your local repository, download the templates, scaffold the configu
 
 ```powershell
 Get-PlatformTemplate -IncludedFolders 'templates' -OutputFolder ./.tmp
-New-PlatformConfigStructure -InputFolder ./.tmp/templates -OutputFolder ./config
-Copy-Item ./.tmp/templates/platform ./config -Recurse
+New-PlatformConfigStructure -InputFolder ./.tmp/templates/config -OutputFolder ./config
+Copy-Item ./.tmp/templates/config/platform ./config -Recurse
 ```
 
 `Get-PlatformTemplate` downloads the templates of the Kite release you are running (its release tag, not `main`) into `.tmp`. `New-PlatformConfigStructure` seeds your repository's `config` folder with the downloaded `global-config.jsonc`, and the `Copy-Item` adds the `platform` templates next to it. Together they are your config set, and nothing you edit later is ever overwritten by a new download. `New-PlatformConfigStructure` also sets `kiteVersion` to the module version you are running, which pins your pipelines to this Kite release until you change it in a pull request (see [Pinning the Kite version](docs/consumers/workflows/pinning-kite-version.md)).

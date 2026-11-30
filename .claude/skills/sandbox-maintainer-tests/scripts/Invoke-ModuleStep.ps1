@@ -40,8 +40,9 @@ $stepErrors = @()
 $stepWarnings = @()
 $result = switch ($Step) {
     'Initialize' {
-        $config = New-PlatformConfigStructure -InputFolder $TemplateFolder -OutputFolder ./config -ErrorAction Stop
-        Copy-Item -Path (Join-Path $TemplateFolder 'platform') -Destination ./config -Recurse -ErrorAction Stop
+        $configTemplates = Join-Path $TemplateFolder 'config'
+        $config = New-PlatformConfigStructure -InputFolder $configTemplates -OutputFolder ./config -ErrorAction Stop
+        Copy-Item -Path (Join-Path $configTemplates 'platform') -Destination ./config -Recurse -ErrorAction Stop
         @{ UniqueId = New-RandomUniqueId; Config = $config }
     }
     'Platform' {
