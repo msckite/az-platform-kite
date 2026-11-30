@@ -27,8 +27,9 @@ release tag and publishes it to the PowerShell Gallery. There is no release-plea
    suffix) into the module manifest, so the version always comes from the tag, not from a committed
    file. A tag with a `-` suffix (for example `v1.1.0-prev1`) uses the prerelease manifest.
 3. CI builds the module and runs the tests; the tested module is uploaded as an artifact.
-4. The `publish` job downloads that artifact and runs `Publish-Module` with the `PSGALLERY_API_KEY`
-   secret.
+4. The `publish` job runs in the `psgallery` environment and waits until a required reviewer approves
+   it. It then downloads that artifact and runs `Publish-Module` with the `PSGALLERY_API_KEY`
+   environment secret.
 
 Consumers pin the module through `kiteVersion` in their `global-config.jsonc`, and their templates
 and schemas are downloaded from the matching release tag, so a tag must always contain the matching
@@ -61,6 +62,8 @@ cut the stable version. Mark the GitHub Release as a prerelease.
 
    Add `--prerelease` instead of `--latest` for a prerelease.
 5. Watch the run: `gh run list --workflow cd.yaml --limit 1`, then `gh run watch <run-id>`.
+6. When the build and tests pass, a required reviewer opens the run, selects **Review deployments**
+   and approves `psgallery`. Nothing is published before this approval.
 
 ## Verify
 
@@ -72,8 +75,8 @@ cut the stable version. Mark the GitHub Release as a prerelease.
 
 ## If the pipeline fails
 
-- **Failure before the publish job** (build or tests): nothing is published. Fix the problem in a
-  pull request, delete the release and its tag (`gh release delete vX.Y.Z --cleanup-tag`), and
-  create it again from the new `main`.
+- **Failure before the publish job** (build or tests), or a rejected deployment: nothing is
+  published. Fix the problem in a pull request, delete the release and its tag
+  (`gh release delete vX.Y.Z --cleanup-tag`), and create it again from the new `main`.
 - **Failure in the publish job**: check the logs first. If the version did reach the gallery, do
   not try to reuse it; release the next patch version instead.
