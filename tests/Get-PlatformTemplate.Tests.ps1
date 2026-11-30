@@ -23,7 +23,7 @@ Describe 'Get-PlatformTemplate' {
 
         $result.Branch | Should -Match '^v\d+\.\d+\.\d+$'
         $tagPrefix = "https://raw.githubusercontent.com/msckite/az-platform-kite/refs/tags/$($result.Branch)/"
-        Get-Content -Path (Join-Path $output 'templates/global-config.jsonc') -Raw | Should -BeLike "*$tagPrefix*"
+        Get-ChildItem -Path $output -Recurse -Filter 'environments.jsonc' | Get-Content -Raw | Should -BeLike "*$tagPrefix*"
         Get-Content -Path (Join-Path $output 'schemas/global-config.schema.json') -Raw | Should -BeLike "*$tagPrefix*"
         Get-ChildItem -Path $output -Recurse -Include '*.json', '*.jsonc' | Select-String -Pattern 'refs/heads/main' | Should -BeNullOrEmpty
     }
@@ -34,7 +34,8 @@ Describe 'Get-PlatformTemplate' {
         $result = Get-PlatformTemplate -IncludedFolders 'templates' -OutputFolder $output -Branch main
 
         $result.Branch | Should -BeExactly 'main'
-        Get-Content -Path (Join-Path $output 'templates/global-config.jsonc') -Raw | Should -BeLike '*refs/heads/main/schemas/global-config.schema.json*'
+        Get-ChildItem -Path $output -Recurse -Filter 'environments.jsonc' | Get-Content -Raw |
+            Should -BeLike '*refs/heads/main/schemas/environments.schema.json*'
     }
 
     It 'reports a clear error for a release tag that does not exist' {

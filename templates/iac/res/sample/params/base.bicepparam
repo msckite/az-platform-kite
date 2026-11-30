@@ -4,8 +4,9 @@ using none
 var globalConfig = loadJsonContent('../../../../config/global-config.jsonc')
 
 // BASE PARAMETERS //
-param uniqueId = globalConfig.uniqueId
-param serviceShort = globalConfig.serviceShort
+// string() lets this file compile while these values are still empty; main.bicep requires them at deployment
+param uniqueId = string(globalConfig.uniqueId)
+param serviceShort = string(globalConfig.serviceShort)
 param location = globalConfig.location
 param tags = {
   service: serviceShort

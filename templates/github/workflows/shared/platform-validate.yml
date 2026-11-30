@@ -99,30 +99,30 @@ jobs:
             @{
               Template = $env:GLOBAL_CONFIG_PATH
               Schema   = '.tmp/pinned/schemas/global-config.schema.json'
-              Latest   = '.tmp/latest/templates/global-config.jsonc'
+              Latest   = '.tmp/latest/templates/config/global-config.jsonc'
             }
             @{
               Template = Join-Path $env:PLATFORM_CONFIG_FOLDER 'resource-groups.jsonc'
               Schema   = '.tmp/pinned/schemas/resource-groups.schema.json'
-              Latest   = '.tmp/latest/templates/platform/resource-groups.jsonc'
+              Latest   = '.tmp/latest/templates/config/platform/resource-groups.jsonc'
             }
             @{
               Template = Join-Path $env:PLATFORM_CONFIG_FOLDER 'security-groups.jsonc'
               Schema   = '.tmp/pinned/schemas/security-groups.schema.json'
-              Latest   = '.tmp/latest/templates/platform/security-groups.jsonc'
+              Latest   = '.tmp/latest/templates/config/platform/security-groups.jsonc'
             }
             @{
               Template = Join-Path $env:PLATFORM_CONFIG_FOLDER 'environments.jsonc'
               Schema   = '.tmp/pinned/schemas/environments.schema.json'
-              Latest   = '.tmp/latest/templates/platform/environments.jsonc'
+              Latest   = '.tmp/latest/templates/config/platform/environments.jsonc'
             }
           )
 
           $results = foreach ($pair in $pairs) {
             $parameters = @{ TemplatePath = $pair.Template; SchemaPath = $pair.Schema }
 
-            # The latest release may not ship this template yet (for example while it still predates the
-            # config/platform layout), so the update check is skipped for it instead of failing the run
+            # The latest release may not ship a template at this path, so the update check is skipped for it
+            # instead of failing the run
             if (Test-Path -Path $pair.Latest) {
               $parameters.LatestTemplatePath = $pair.Latest
             }

@@ -439,6 +439,6 @@ maml/
 maml/**
 config/
 config/**
-# Placeholder the sample's Bicep parameter files resolve to inside this repository
+# The starter configuration templates
 !templates/config/
 testResults.xml

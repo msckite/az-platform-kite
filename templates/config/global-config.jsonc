@@ -1,7 +1,18 @@
-// Placeholder so editors in the Kite repository can resolve the sample's parameter files.
-// New-PlatformWorkflow does not copy it; your own configuration is config/global-config.jsonc in your repository.
 {
-  "uniqueId": "local",
-  "serviceShort": "kite",
-  "location": "westeurope"
+  "$schema": "https://raw.githubusercontent.com/msckite/az-platform-kite/refs/heads/main/schemas/global-config.schema.json",
+  "templateVersion": "1.1.0",
+  "kiteVersion": "", // Kite release the pipelines install, e.g. "1.1.0"; filled in by New-PlatformConfigStructure
+  "tenantId": "",
+  "subscriptionId": "",
+  "uniqueId": "",
+  "serviceShort": "",
+  "displayName": "",
+  "location": "westeurope",
+  "regionCode": "weu",
+  "sourceControl": {
+    "tool": "github",
+    "owner": "",
+    "repository": "",
+    "branchStrategy": "github" // Default "github"
+  }
 }
