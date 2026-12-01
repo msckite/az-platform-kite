@@ -83,6 +83,10 @@ devcontainer exec --workspace-folder . --config .devcontainer/agent/devcontainer
 `devcontainer up` starts the existing container and keeps its volumes, so the clone and the sign-ins
 are still there. When the container is already running, the `devcontainer exec` line is enough.
 
+To close the day, end the Claude Code session with `/exit`, then stop the container in Docker Desktop
+under **Containers**, or quit Docker Desktop. Stopping the container keeps the volumes, so work the
+agent has not pushed is still in the clone the next day.
+
 Sign in to Claude Code the first time. Review and merge the agent's pull requests on GitHub.
 
 The [sandbox maintainer tests](../../.claude/skills/sandbox-maintainer-tests/SKILL.md) need your own
