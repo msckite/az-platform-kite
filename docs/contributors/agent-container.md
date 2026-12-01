@@ -73,9 +73,15 @@ Every line must start with `PASS`. Do not let an agent work in a container that 
 
 ## Work with the agent
 
+After a reboot, start Docker Desktop, then run these in PowerShell from the root of your checkout:
+
 ```powershell
+devcontainer up --workspace-folder . --config .devcontainer/agent/devcontainer.json
 devcontainer exec --workspace-folder . --config .devcontainer/agent/devcontainer.json claude
 ```
+
+`devcontainer up` starts the existing container and keeps its volumes, so the clone and the sign-ins
+are still there. When the container is already running, the `devcontainer exec` line is enough.
 
 Sign in to Claude Code the first time. Review and merge the agent's pull requests on GitHub.
 
