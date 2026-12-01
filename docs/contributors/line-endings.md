@@ -2,7 +2,7 @@
 # Line Endings
 
 Every line in a text file ends with an invisible marker: Windows traditionally uses two characters,
-**CRLF** (`\r\n`), Linux and macOS use one, **LF** (`\n`). This repository uses **LF everywhere**, in
+**CRLF** (`\r\n`); Linux and macOS use one, **LF** (`\n`). This repository uses **LF everywhere**, in
 the repository and in every working copy, on every machine. Two settings enforce it:
 
 - [`.gitattributes`](../../.gitattributes): `* text=auto eol=lf` makes git store **and** check out every
