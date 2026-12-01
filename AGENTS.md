@@ -50,6 +50,9 @@ parameters or description, update the help as described in
   [docs/contributors/line-endings.md](./docs/contributors/line-endings.md)), four spaces in PowerShell and C#, two spaces in
   JSON, JSONC and YAML. Naming rules are in [CONTRIBUTING.md](./CONTRIBUTING.md#formatting-guidelines).
 - Windows with Git Bash has no Python. Use PowerShell or your editor tooling for scripted edits.
+- Write docs, templates, skills and comments for the current state only, without notes about former names
+  or behavior (such as "replaces X"). The [upgrade path](./docs/consumers/upgrade-path/README.md) and
+  release notes are where changes between versions belong.
 - Split work into logical commits. Commit and pull request titles are Conventional Commits:
   `<type>: <Capitalized summary>` (for example `fix: Make platyps Update idempotent`). Pull requests
   are squash-merged and the pull request title becomes the commit title on `main`.
