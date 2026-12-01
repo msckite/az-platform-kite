@@ -16,6 +16,7 @@ human contributors should read [CONTRIBUTING.md](./CONTRIBUTING.md), which this 
   Change the template and the copies together; a Pester test fails when they differ. In
   `github-labels.jsonc` only the `status:` labels must match.
 - `.claude/skills/sandbox-maintainer-tests/` - maintainer skill that runs the checks and sandbox tests unattended; not a template.
+- `.devcontainer/agent/` - container for unattended agents; see [docs/contributors/agent-container.md](./docs/contributors/agent-container.md).
 - `config/` - git-ignored local test configuration that mirrors the sandbox repository. It is not part of the repository; never commit it or treat it as a reference configuration.
 - `build.ps1` (psake) and `platyps.ps1` (help generation) - the build entry points.
 
@@ -49,6 +50,9 @@ parameters or description, update the help as described in
   [docs/contributors/line-endings.md](./docs/contributors/line-endings.md)), four spaces in PowerShell and C#, two spaces in
   JSON, JSONC and YAML. Naming rules are in [CONTRIBUTING.md](./CONTRIBUTING.md#formatting-guidelines).
 - Windows with Git Bash has no Python. Use PowerShell or your editor tooling for scripted edits.
+- Write docs, templates, skills and comments for the current state only, without notes about former names
+  or behavior (such as "replaces X"). The [upgrade path](./docs/consumers/upgrade-path/README.md) and
+  release notes are where changes between versions belong.
 - Split work into logical commits. Commit and pull request titles are Conventional Commits:
   `<type>: <Capitalized summary>` (for example `fix: Make platyps Update idempotent`). Pull requests
   are squash-merged and the pull request title becomes the commit title on `main`.

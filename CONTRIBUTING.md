@@ -127,7 +127,8 @@ are squash-merged, so the pull request title becomes the commit title on `main`.
 
 [AGENTS.md](./AGENTS.md) is the entry point for coding agents. It lists the checks to run and the
 rules that must not be broken. Keep it short and link to this file and `docs/` instead of copying
-them.
+them. To let an agent work unattended, use the
+[agent container](./docs/contributors/agent-container.md).
 
 ## Modules Structure
 
