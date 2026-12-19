@@ -26,6 +26,8 @@ The repository rulesets keep merging to `main` and creating `v*` tags for reposi
   commits and pull requests as the MSCKite Agent. The project's `.claude/settings.json` turns that
   attribution off everywhere else.
 - The .NET SDK, PowerShell with the modules for the build and tests, Node.js and the GitHub CLI.
+- Claude Code, installed natively in `~/.local/bin` when the container is created. It updates itself,
+  and a new container gets the latest version.
 
 > [!IMPORTANT]
 > Start the container from a terminal. Do not use **Reopen in Container** or attach VS Code to it: VS
