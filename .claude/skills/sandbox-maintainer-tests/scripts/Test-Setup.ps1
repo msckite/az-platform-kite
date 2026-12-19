@@ -259,7 +259,10 @@ function Get-SetupContext {
 # Creates the repository with the settings a sandbox needs. main stays open until its first commit is pushed
 function Initialize-SandboxRepository {
     $owner, $name = $script:SandboxRepository -split '/'
-    $body = @{ name = $name; description = 'Disposable sandbox of Azure Platform Kite'; visibility = 'public'; auto_init = $true }
+    $body = @{
+        name = $name; description = 'Disposable sandbox of Azure Platform Kite'; visibility = 'public'; auto_init = $true
+        delete_branch_on_merge = $true
+    }
     $null = Invoke-Gh -Arguments @('api', '--method', 'POST', "orgs/$owner/repos") -InputText ($body | ConvertTo-Json)
 
     # A new repository isn't readable at once
@@ -356,7 +359,7 @@ function Test-SetupRelease {
     $changeSha = Merge-SandboxPullRequest -Number $pull.number -HeadSha $headSha -Title $script:SetupTitle `
         -AllowedPath $File.path -Check 'Pipeline pull request is merged'
     if (-not $changeSha) { return }
-    $null = Invoke-SandboxApi -Path "git/refs/heads/$script:SetupBranch" -Method DELETE
+    $null = Clear-SandboxRef -Ref "heads/$script:SetupBranch"
 
     Test-ChangeToProduction -ChangeSha $changeSha -Since $pull.created_at -PrdPipeline $PrdPipeline
 }

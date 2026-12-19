@@ -323,8 +323,7 @@ function Invoke-ReleaseFlowTest {
         }
         if ($branch) {
             Invoke-CheckGroup -Name "Delete heads/$branch" -Script {
-                $null = Invoke-SandboxApi -Path "git/refs/heads/$branch" -Method DELETE
-                Add-Result -Status PASS -Check "Deleted test ref heads/$branch"
+                Clear-TestRef -Ref "heads/$branch"
             }
             Invoke-CheckGroup -Name 'Open release pull requests' -Script {
                 foreach ($open in Get-ReleasePullRequest) {

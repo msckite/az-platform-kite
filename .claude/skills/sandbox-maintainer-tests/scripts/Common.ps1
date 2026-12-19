@@ -118,6 +118,34 @@ function Invoke-SandboxApi {
     if ($json) { return $json | ConvertFrom-Json }
 }
 
+# Deletes a ref of the sandbox, e.g. 'heads/test/x'. Returns $false when it was already gone: the sandbox deletes the
+# head branch of a merged pull request itself
+function Clear-SandboxRef {
+    param(
+        [Parameter(Mandatory)]
+        [string]$Ref
+    )
+
+    try {
+        $null = Invoke-SandboxApi -Path "git/refs/$Ref" -Method DELETE
+        return $true
+    } catch {
+        if ($_.Exception.Message -notmatch 'Reference does not exist|HTTP 404') { throw }
+        return $false
+    }
+}
+
+# Reports the deletion of a test ref
+function Clear-TestRef {
+    param(
+        [Parameter(Mandatory)]
+        [string]$Ref
+    )
+
+    $detail = if (Clear-SandboxRef -Ref $Ref) { 'deleted' } else { 'already deleted' }
+    Add-Result -Status PASS -Check "Test ref $Ref is gone" -Detail $detail
+}
+
 # Commits files on top of a commit of the sandbox without a local clone and returns the new SHA; no branch points at
 # it yet. Each file is a hashtable with path, mode and content
 function Push-SandboxCommit {

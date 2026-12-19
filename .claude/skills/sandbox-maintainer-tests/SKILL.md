@@ -97,8 +97,8 @@ means. Say which parts didn't run. Don't report a part as passed when its checks
   repository or its GitHub environments. Delete the repository by hand, and only after Azure and Entra are clean: its
   configuration says what to remove.
 - `setup` starts only when the repository doesn't exist and no `kitesbx` resource group or Entra group is left. It
-  creates a public repository with a new `uniqueId`, and pushes the config set to `main` before creating anything in
-  Azure or Entra, so `clean-up` can find what it created.
+  creates a public repository with a new `uniqueId`, which deletes the head branch of a merged pull request, and pushes
+  the config set to `main` before creating anything in Azure or Entra, so `clean-up` can find what it created.
 - `setup` pushes that first commit to `main` directly, then protects `main` and merges its pipeline pull request and
   the first release pull requests.
 - `setup` uses the shipped templates, including the `platform` environments, whose identity has `Contributor` and
