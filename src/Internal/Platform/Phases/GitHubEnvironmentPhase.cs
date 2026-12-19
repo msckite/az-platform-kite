@@ -279,10 +279,15 @@ namespace MSCKite.Azure.Platform.Internal.Platform.Phases
         private static void SyncSecrets(
             PSCmdlet cmdlet, PlatformGitHubEnvironmentActionResult actionResult, PlatformGitHubEnvironmentConfig githubConfig, string owner, string repository, Dictionary<string, string> placeholders)
         {
-            var existingNames = GitHubSecretHelper.ListNames(owner, repository, actionResult.Name, out var listError) ?? new HashSet<string>();
-            if (listError != null)
+            // A not-yet-created environment (WhatIf) has no secrets to list, and listing it would only produce a misleading 404 warning
+            var existingNames = new HashSet<string>();
+            if (actionResult.Action != "WouldCreate")
             {
-                cmdlet.WriteWarning($"Could not list existing secrets for '{actionResult.Name}': {listError}");
+                existingNames = GitHubSecretHelper.ListNames(owner, repository, actionResult.Name, out var listError) ?? new HashSet<string>();
+                if (listError != null)
+                {
+                    cmdlet.WriteWarning($"Could not list existing secrets for '{actionResult.Name}': {listError}");
+                }
             }
 
             foreach (var secretConfig in githubConfig.Secrets)
@@ -323,10 +328,15 @@ namespace MSCKite.Azure.Platform.Internal.Platform.Phases
         private static void SyncVariables(
             PSCmdlet cmdlet, PlatformGitHubEnvironmentActionResult actionResult, PlatformGitHubEnvironmentConfig githubConfig, string owner, string repository, Dictionary<string, string> placeholders)
         {
-            var existingVariables = GitHubVariableHelper.List(owner, repository, actionResult.Name, out var listError) ?? new Dictionary<string, string>(StringComparer.Ordinal);
-            if (listError != null)
+            // A not-yet-created environment (WhatIf) has no variables to list, and listing it would only produce a misleading 404 warning
+            var existingVariables = new Dictionary<string, string>(StringComparer.Ordinal);
+            if (actionResult.Action != "WouldCreate")
             {
-                cmdlet.WriteWarning($"Could not list existing variables for '{actionResult.Name}': {listError}");
+                existingVariables = GitHubVariableHelper.List(owner, repository, actionResult.Name, out var listError) ?? new Dictionary<string, string>(StringComparer.Ordinal);
+                if (listError != null)
+                {
+                    cmdlet.WriteWarning($"Could not list existing variables for '{actionResult.Name}': {listError}");
+                }
             }
 
             foreach (var variableConfig in githubConfig.Variables)
