@@ -144,10 +144,6 @@
         "destination": "iac/res/sample/params/dev.bicepparam"
       },
       {
-        "source": "iac/res/sample/params/stg.bicepparam",
-        "destination": "iac/res/sample/params/stg.bicepparam"
-      },
-      {
         "source": "iac/res/sample/params/prd.bicepparam",
         "destination": "iac/res/sample/params/prd.bicepparam"
       },
@@ -190,6 +186,10 @@
           {
             "source": "github/scripts/stg-verification.sh",
             "destination": ".github/scripts/stg-verification.sh"
+          },
+          {
+            "source": "iac/res/sample/params/stg.bicepparam",
+            "destination": "iac/res/sample/params/stg.bicepparam"
           },
           {
             "source": "github/workflows/release-flow/infra-ci.yml",

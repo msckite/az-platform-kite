@@ -3,6 +3,7 @@ using System.IO;
 using System.Management.Automation;
 using System.Text.RegularExpressions;
 using MSCKite.Azure.Platform.Internal.Common;
+using MSCKite.Azure.Platform.Internal.Platform;
 using MSCKite.Azure.Platform.Models;
 
 namespace MSCKite.Azure.Platform.Commands.Bootstrap
@@ -14,6 +15,10 @@ namespace MSCKite.Azure.Platform.Commands.Bootstrap
         private static readonly string[] SubFolders = { }; // "azure", "entra", "github"
 
         private const string GlobalConfigFileName = "global-config.jsonc";
+
+        private static readonly string[] PlatformConfigFileNames = { "resource-groups.jsonc", "security-groups.jsonc", "environments.jsonc" };
+
+        private static readonly Regex BranchStrategyPattern = new Regex("(\"branchStrategy\"\\s*:\\s*)\"[^\"]*\"");
 
         // Matches an empty "kiteVersion" value, capturing everything up to the value so only the quotes are replaced
         private static readonly Regex EmptyKiteVersionPattern = new Regex("(\"kiteVersion\"\\s*:\\s*)\"\"");
@@ -46,6 +51,15 @@ namespace MSCKite.Azure.Platform.Commands.Bootstrap
         [Parameter(Position = 0, ValueFromPipelineByPropertyName = true)]
         [ValidateNotNullOrEmpty]
         public string OutputFolder { get; set; } = "config";
+
+        // Sets sourceControl.branchStrategy and leaves the "stg" entries out of the platform files unless it is "release"
+        [Parameter]
+        [ValidateSet("github", "release")]
+        public string BranchStrategy { get; set; }
+
+        // Keeps the "platform" and "platform-plan" entries the platform workflows sign in with; without it they are left out
+        [Parameter]
+        public SwitchParameter PlatformWorkflow { get; set; }
 
         // Overwrites an already-initialized configuration folder instead of failing
         [Parameter]
@@ -134,12 +148,23 @@ namespace MSCKite.Azure.Platform.Commands.Bootstrap
                     globalConfigContent = SchemaUrlHelper.PinToTag(globalConfigContent, $"v{kiteVersion}");
                 }
 
+                if (!string.IsNullOrWhiteSpace(BranchStrategy))
+                {
+                    globalConfigContent = BranchStrategyPattern.Replace(globalConfigContent, "${1}\"" + BranchStrategy + "\"", 1);
+                }
+
                 File.WriteAllText(globalConfigPath, globalConfigContent);
                 WriteVerbose(hasInputFolder
                     ? $"Copied '{sourceGlobalSettingsPath}' to '{globalConfigPath}'."
                     : $"Created configuration file '{globalConfigPath}'.");
 
                 result.GlobalConfigPath = globalConfigPath;
+
+                if (hasInputFolder)
+                {
+                    CopyPlatformConfig(GetUnresolvedProviderPathFromPSPath(InputFolder), configRootPath, ResolveBranchStrategy(globalConfigContent), result);
+                }
+
                 result.Success = true;
             }
             catch (Exception ex) when (ex is UnauthorizedAccessException || ex is IOException)
@@ -153,6 +178,41 @@ namespace MSCKite.Azure.Platform.Commands.Bootstrap
             }
 
             WriteObject(result);
+        }
+
+        // The branch strategy of the scaffolded global-config.jsonc, "github" when it names none
+        private static string ResolveBranchStrategy(string globalConfigContent)
+        {
+            var match = Regex.Match(globalConfigContent, "\"branchStrategy\"\\s*:\\s*\"([^\"]*)\"");
+            return match.Success && !string.IsNullOrWhiteSpace(match.Groups[1].Value) ? match.Groups[1].Value : "github";
+        }
+
+        // Copies the platform files of the input folder without the entries this setup does not use; nothing happens when the folder has none
+        private void CopyPlatformConfig(string inputFolder, string configRootPath, string branchStrategy, PlatformConfigFolderResult result)
+        {
+            var sourceFolder = System.IO.Path.Combine(inputFolder, "platform");
+            if (!Directory.Exists(sourceFolder))
+            {
+                return;
+            }
+
+            var destinationFolder = System.IO.Path.Combine(configRootPath, "platform");
+            var excludedCodes = PlatformConfigTrimmer.GetExcludedCodes(branchStrategy, PlatformWorkflow.IsPresent);
+
+            foreach (var fileName in PlatformConfigFileNames)
+            {
+                var sourcePath = System.IO.Path.Combine(sourceFolder, fileName);
+                if (!File.Exists(sourcePath))
+                {
+                    continue;
+                }
+
+                Directory.CreateDirectory(destinationFolder);
+                var destinationPath = System.IO.Path.Combine(destinationFolder, fileName);
+                File.WriteAllText(destinationPath, PlatformConfigTrimmer.RemoveEntries(File.ReadAllText(sourcePath), excludedCodes));
+                WriteVerbose($"Copied '{sourcePath}' to '{destinationPath}' without the entries for: {string.Join(", ", excludedCodes)}.");
+                result.PlatformConfigPaths.Add(destinationPath);
+            }
         }
     }
 }

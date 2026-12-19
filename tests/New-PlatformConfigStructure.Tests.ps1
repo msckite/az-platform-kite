@@ -67,4 +67,79 @@ Describe 'New-PlatformConfigStructure' {
 
         Get-KiteVersion (Join-Path $output 'global-config.jsonc') | Should -BeExactly '9.9.9'
     }
+    Context 'platform files' {
+        BeforeAll {
+            $script:RepositoryRoot = Split-Path $PSScriptRoot -Parent
+
+            function New-ScaffoldedConfig {
+                [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Test helper that only writes fixture files to the Pester TestDrive.')]
+                param([string] $Name, [hashtable] $Parameters = @{})
+
+                $output = Join-Path $TestDrive $Name
+                $templates = Join-Path $script:RepositoryRoot 'templates/config'
+                New-PlatformConfigStructure -InputFolder $templates -OutputFolder $output @Parameters | Out-Null
+                $output
+            }
+
+            function Get-PlatformConfig([string] $Output, [string] $Name) {
+                (Get-Content -Path (Join-Path $Output "platform/$Name.jsonc") -Raw) -replace '(?m)^\s*//.*$', '' | ConvertFrom-Json
+            }
+        }
+
+        It 'leaves out stg and the platform entries for GitHub Flow by default' {
+            $output = New-ScaffoldedConfig 'platform-github'
+
+            (Get-PlatformConfig $output 'resource-groups').resourceGroups.id | Should -Be @('dev', 'prd')
+            $environments = (Get-PlatformConfig $output 'environments').environments
+            $environments.environmentCode | Should -Be @('dev', 'prd')
+            $environments.displayName | Should -Not -Contain 'Platform'
+            foreach ($group in (Get-PlatformConfig $output 'security-groups').securityGroups) {
+                $group.roleAssignments.resourceGroupId | Should -Not -Contain 'stg'
+                $group.roleAssignments.Count | Should -BeGreaterThan 0
+            }
+        }
+
+        It 'keeps stg for Release Flow and sets the branch strategy' {
+            $output = New-ScaffoldedConfig 'platform-release' @{ BranchStrategy = 'release' }
+
+            (Get-PlatformConfig $output 'resource-groups').resourceGroups.id | Should -Be @('dev', 'stg', 'prd')
+            (Get-PlatformConfig $output 'environments').environments.environmentCode | Should -Be @('dev', 'stg', 'prd')
+            (Get-Content -Path (Join-Path $output 'global-config.jsonc') -Raw | ConvertFrom-Json).sourceControl.branchStrategy | Should -BeExactly 'release'
+        }
+
+        It 'keeps the platform entries with -PlatformWorkflow' {
+            $output = New-ScaffoldedConfig 'platform-workflow' @{ PlatformWorkflow = $true }
+
+            (Get-PlatformConfig $output 'resource-groups').resourceGroups.id | Should -Be @('platform', 'dev', 'prd')
+            (Get-PlatformConfig $output 'environments').environments.displayName | Should -Be @('Platform', 'Platform (plan)', 'Development', 'Production')
+        }
+
+        It 'copies the templates unchanged when every entry is used' {
+            $output = New-ScaffoldedConfig 'platform-all' @{ BranchStrategy = 'release'; PlatformWorkflow = $true }
+
+            foreach ($name in 'resource-groups', 'security-groups', 'environments') {
+                $copy = Get-Content -Path (Join-Path $output "platform/$name.jsonc") -Raw
+                $template = Get-Content -Path (Join-Path $script:RepositoryRoot "templates/config/platform/$name.jsonc") -Raw
+                $copy | Should -BeExactly $template
+            }
+        }
+
+        It 'keeps the comments of the entries it keeps' {
+            $output = New-ScaffoldedConfig 'platform-comments'
+
+            Get-Content -Path (Join-Path $output 'platform/environments.jsonc') -Raw | Should -Match 'Broad rights, including deployment stacks'
+            Get-Content -Path (Join-Path $output 'platform/environments.jsonc') -Raw | Should -Not -Match 'Read-only twin'
+        }
+
+        It 'copies no platform files when the input folder has none' {
+            $templates = Join-Path $TestDrive 'templates-no-platform'
+            $output = Join-Path $TestDrive 'config-no-platform'
+            New-Item -Path $templates -ItemType Directory | Out-Null
+            '{ "templateVersion": "1.1.0" }' | Set-Content -Path (Join-Path $templates 'global-config.jsonc')
+
+            New-PlatformConfigStructure -InputFolder $templates -OutputFolder $output | Out-Null
+
+            Test-Path (Join-Path $output 'platform') | Should -BeFalse
+        }
+    }
 }

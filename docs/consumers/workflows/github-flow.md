@@ -12,6 +12,7 @@ GitHub Flow is the short path to production: you open a pull request, it is chec
 - [What happens when](#what-happens-when)
 - [Workload and infra](#workload-and-infra)
 - [One build, deployed everywhere](#one-build-deployed-everywhere)
+- [Entries GitHub Flow does not use](#entries-github-flow-does-not-use)
 
 ## What happens when
 
@@ -65,3 +66,21 @@ instead of building again for each one. The package is kept as a run artifact na
 
 Run artifacts are kept for your repository's retention period (**Settings > Actions > General >
 Artifact and log retention**, 90 days by default).
+
+## Entries GitHub Flow does not use
+
+GitHub Flow deploys to `dev` and `prd` only. Scaffold the configuration with
+`New-PlatformConfigStructure -BranchStrategy github`, as described in the
+[README](../../../README.md#staged-platform-setup), and it leaves out everything for `stg`, so
+`Set-Platform` creates no idle resource group, identities, role assignments or GitHub environments.
+`New-PlatformWorkflow` copies no `params/stg.bicepparam` either.
+
+If you started from a full copy of the templates, remove these entries by hand:
+
+| File in `config/platform/` | Remove |
+| --- | --- |
+| `resource-groups.jsonc` | The resource group with `"id": "stg"`. |
+| `environments.jsonc` | The environment with `"environmentCode": "stg"`. |
+| `security-groups.jsonc` | Every role assignment with `"resourceGroupId": "stg"`. |
+
+Also delete `iac/res/sample/params/stg.bicepparam`.
