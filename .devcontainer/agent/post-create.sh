@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
-# Configures git for the agent account, clones and restores the repository and sets the Claude Code
-# permission mode
+# Installs Claude Code, configures git for the agent account, clones and restores the repository and
+# sets the Claude Code permission mode
 set -euo pipefail
+
+# The native install lives in the home directory, so Claude Code can update itself without root
+curl -fsSL https://claude.ai/install.sh | bash
 
 git config --global user.name 'msckite-agent'
 git config --global user.email '363101761+msckite-agent@users.noreply.github.com'

@@ -10,8 +10,7 @@
       "modules": "Az.Accounts,Az.Resources,Az.ManagedServiceIdentity,Pester,psake,Microsoft.PowerShell.PlatyPS,PSScriptAnalyzer==1.24.0"
     },
     "ghcr.io/devcontainers/features/github-cli:1": {},
-    "ghcr.io/devcontainers/features/node:2": {},
-    "ghcr.io/anthropics/devcontainer-features/claude-code:1": {}
+    "ghcr.io/devcontainers/features/node:2": {}
   },
   // The code lives in a volume: nothing from the host checkout is mounted
   "workspaceMount": "source=kite-agent-workspace,target=/workspaces/az-platform-kite,type=volume",
