@@ -197,8 +197,7 @@ function Invoke-PrdLockTest {
         }
         foreach ($ref in $createdRefs) {
             Invoke-CheckGroup -Name "Delete $ref" -Script {
-                $null = Invoke-SandboxApi -Path "git/refs/$ref" -Method DELETE
-                Add-Result -Status PASS -Check "Deleted test ref $ref"
+                Clear-TestRef -Ref $ref
             }
         }
     }

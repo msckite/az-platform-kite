@@ -162,7 +162,7 @@ function Test-UpdatePullRequest {
     $changeSha = Merge-SandboxPullRequest -Number $pull.number -HeadSha $headSha -Title $script:UpdateTitle `
         -AllowedPath $File.path -Check 'Update pull request is merged'
     if (-not $changeSha) { return }
-    $null = Invoke-SandboxApi -Path "git/refs/heads/$branch" -Method DELETE
+    $null = Clear-SandboxRef -Ref "heads/$branch"
 
     # Waiting for these leaves the sandbox idle, so release-flow can start
     foreach ($item in $affected) {

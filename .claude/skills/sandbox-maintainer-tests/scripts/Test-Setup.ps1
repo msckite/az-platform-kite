@@ -356,7 +356,7 @@ function Test-SetupRelease {
     $changeSha = Merge-SandboxPullRequest -Number $pull.number -HeadSha $headSha -Title $script:SetupTitle `
         -AllowedPath $File.path -Check 'Pipeline pull request is merged'
     if (-not $changeSha) { return }
-    $null = Invoke-SandboxApi -Path "git/refs/heads/$script:SetupBranch" -Method DELETE
+    $null = Clear-SandboxRef -Ref "heads/$script:SetupBranch"
 
     Test-ChangeToProduction -ChangeSha $changeSha -Since $pull.created_at -PrdPipeline $PrdPipeline
 }
