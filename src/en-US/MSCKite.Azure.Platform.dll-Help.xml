@@ -938,6 +938,13 @@ new repository's pipelines to the Kite release it was set up with: the `setup-pl
 installs exactly that module version, so a newer Kite release only reaches the pipelines when
 `kiteVersion` is changed in a pull request. A `kiteVersion` that the template already sets is kept.
 
+When the input folder has a `platform` folder, the cmdlet also copies `resource-groups.jsonc`,
+`security-groups.jsonc` and `environments.jsonc` from it into `platform` below the output folder.
+It leaves out the entries the setup does not use, so `Set-Platform` creates no idle resources:
+everything for `stg` unless the branch strategy is `release`, and the `platform` and `platform-plan`
+entries unless `-PlatformWorkflow` is specified. The entries that remain are copied unchanged,
+comments included.
+
 Fails if the output folder already contains a platform configuration structure, unless `-Force`
 is specified to overwrite it.</maml:para>
     </maml:description>
@@ -958,6 +965,21 @@ is specified to overwrite it.</maml:para>
           <command:parameterValue required="true" variableLength="false">string</command:parameterValue>
           <dev:type>
             <maml:name>System.String</maml:name>
+          </dev:type>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="named" aliases="none">
+          <maml:name>BranchStrategy</maml:name>
+          <maml:description />
+          <command:parameterValue required="true" variableLength="false">string</command:parameterValue>
+          <dev:type>
+            <maml:name>System.String</maml:name>
+          </dev:type>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="named" aliases="none">
+          <maml:name>PlatformWorkflow</maml:name>
+          <maml:description />
+          <dev:type>
+            <maml:name>System.Management.Automation.SwitchParameter</maml:name>
           </dev:type>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="named" aliases="none">
@@ -984,6 +1006,19 @@ is specified to overwrite it.</maml:para>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="Named" aliases="none">
+        <maml:name>BranchStrategy</maml:name>
+        <maml:description>
+          <maml:para>Branch strategy to scaffold for: `github` (GitHub Flow) or `release` (Release Flow). The value is
+written to `sourceControl.branchStrategy` in `global-config.jsonc`. The platform files are copied
+without the `stg` entries unless it is `release`. When omitted, the value in the template is used,
+or `github` if it names none.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="true">System.String</command:parameterValue>
+        <dev:type>
+          <maml:name>System.String</maml:name>
+        </dev:type>
+      </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="Named" aliases="cf">
         <maml:name>Confirm</maml:name>
         <maml:description>
@@ -1023,6 +1058,17 @@ default `global-config.jsonc` template is generated instead.</maml:para>
           <maml:name>System.String</maml:name>
         </dev:type>
       </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="Named" aliases="none">
+        <maml:name>PlatformWorkflow</maml:name>
+        <maml:description>
+          <maml:para>Keeps the `platform` and `platform-plan` entries in the copied platform files. These are the
+environments the platform workflows sign in with, and they get subscription-wide roles. Without the
+switch they are left out.</maml:para>
+        </maml:description>
+        <dev:type>
+          <maml:name>System.Management.Automation.SwitchParameter</maml:name>
+        </dev:type>
+      </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="Named" aliases="wi">
         <maml:name>WhatIf</maml:name>
         <maml:description>
@@ -1049,8 +1095,8 @@ default `global-config.jsonc` template is generated instead.</maml:para>
           <maml:name>MSCKite.Azure.Platform.Models.PlatformConfigFolderResult</maml:name>
         </dev:type>
         <maml:description>
-          <maml:para>The resolved configuration root path, any folders created, the `global-config.jsonc` path, and
-whether scaffolding succeeded.</maml:para>
+          <maml:para>The resolved configuration root path, any folders created, the `global-config.jsonc` path, the
+platform files written, and whether scaffolding succeeded.</maml:para>
         </maml:description>
       </command:returnValue>
     </command:returnValues>
@@ -1082,7 +1128,18 @@ New-PlatformConfigStructure -InputFolder ./config-src/templates/config -OutputFo
         <dev:remarks />
       </command:example>
       <command:example>
-        <maml:title>--------- Example 3 - Overwrite an existing configuration folder ---------</maml:title>
+        <maml:title>--------- Example 3 - Scaffold the config for Release Flow with the platform workflows ---------</maml:title>
+        <maml:introduction>
+          <maml:para>```powershell
+Get-PlatformTemplate -IncludedFolders 'templates' -OutputFolder ./.tmp
+New-PlatformConfigStructure -InputFolder ./.tmp/templates/config -OutputFolder ./config -BranchStrategy release -PlatformWorkflow
+```</maml:para>
+        </maml:introduction>
+        <dev:code />
+        <dev:remarks />
+      </command:example>
+      <command:example>
+        <maml:title>--------- Example 4 - Overwrite an existing configuration folder ---------</maml:title>
         <maml:introduction>
           <maml:para>```powershell
 New-PlatformConfigStructure -OutputFolder ./config -Force

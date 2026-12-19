@@ -256,11 +256,12 @@ Working from your local repository, download the templates, scaffold the configu
 
 ```powershell
 Get-PlatformTemplate -IncludedFolders 'templates' -OutputFolder ./.tmp
-New-PlatformConfigStructure -InputFolder ./.tmp/templates/config -OutputFolder ./config
-Copy-Item ./.tmp/templates/config/platform ./config -Recurse
+New-PlatformConfigStructure -InputFolder ./.tmp/templates/config -OutputFolder ./config -BranchStrategy github
 ```
 
-`Get-PlatformTemplate` downloads the templates of the Kite release you are running (its release tag, not `main`) into `.tmp`. `New-PlatformConfigStructure` seeds your repository's `config` folder with the downloaded `global-config.jsonc`, and the `Copy-Item` adds the `platform` templates next to it. Together they are your config set, and nothing you edit later is ever overwritten by a new download. `New-PlatformConfigStructure` also sets `kiteVersion` to the module version you are running, which pins your pipelines to this Kite release until you change it in a pull request (see [Pinning the Kite version](docs/consumers/workflows/pinning-kite-version.md)).
+`Get-PlatformTemplate` downloads the templates of the Kite release you are running (its release tag, not `main`) into `.tmp`. `New-PlatformConfigStructure` seeds your repository's `config` folder with the downloaded `global-config.jsonc` and the `platform` templates next to it. Together they are your config set, and nothing you edit later is ever overwritten by a new download. `New-PlatformConfigStructure` also sets `kiteVersion` to the module version you are running, which pins your pipelines to this Kite release until you change it in a pull request (see [Pinning the Kite version](docs/consumers/workflows/pinning-kite-version.md)).
+
+Set `-BranchStrategy` to `github` (GitHub Flow) or `release` (Release Flow). The command writes it to `global-config.jsonc` and copies only the platform entries that strategy uses: the `stg` resource group, environments and role assignments exist only with `release`. Add `-PlatformWorkflow` when you run the platform through GitHub Actions; it keeps the `platform` and `platform-plan` entries that those workflows sign in with. Without it, no identity with subscription-wide `Contributor` and `User Access Administrator` is created. The entries you keep are copied unchanged, comments included.
 
 <br/>
 

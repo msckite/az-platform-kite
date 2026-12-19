@@ -20,6 +20,18 @@ own computer, and many teams do.
 | Run from your computer | The platform rarely changes, or one person or team looks after it. | Skip the platform bundle: `-WorkflowType workload`, `infra` or both of those. |
 | Run through GitHub Actions | You want platform changes reviewed in pull requests and applied by a pipeline. | `-WorkflowType platform` or `all`. |
 
+Scaffold the configuration to match your choice (see the
+[README](../../../README.md#staged-platform-setup)): `New-PlatformConfigStructure -PlatformWorkflow`
+keeps the `platform` and `platform-plan` entries, and without the switch they are left out. If you run
+the phases from your computer and started from a full copy of the templates, remove these entries by
+hand, otherwise `Set-Platform` creates an identity with `Contributor` and `User Access Administrator`
+on the subscription, and a `platform-plan` identity, that nothing uses:
+
+| File in `config/platform/` | Remove |
+| --- | --- |
+| `resource-groups.jsonc` | The resource group with `"id": "platform"`. |
+| `environments.jsonc` | The two environments with `"environmentCode": "platform"`. |
+
 Either way the phases work on the one repository named by `sourceControl.owner` and
 `sourceControl.repository` in `global-config.jsonc`. The platform workflows therefore run in that
 repository. A separate repository for them is not supported.

@@ -10,6 +10,8 @@ namespace MSCKite.Azure.Platform.Models
 
         public string GlobalConfigPath { get; set; }
 
+        public List<string> PlatformConfigPaths { get; } = new List<string>();
+
         public bool Success { get; set; }
     }
 }
