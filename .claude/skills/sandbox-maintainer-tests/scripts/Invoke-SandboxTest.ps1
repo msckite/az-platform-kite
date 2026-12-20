@@ -117,60 +117,64 @@ if ($isEndToEnd) {
     Write-Host "Parts of this run: $($selected -join ', ')"
 }
 
-foreach ($name in $selected) {
-    $script:CurrentPart = $name
-    Write-Host "=== $name"
+try {
+    foreach ($name in $selected) {
+        $script:CurrentPart = $name
+        Write-Host "=== $name"
 
-    # A later part of the end-to-end test would act on a sandbox that isn't what it expects
-    if ($isEndToEnd -and ($script:Results | Where-Object Status -EQ 'FAIL')) {
-        Add-Result -Status SKIP -Check $name -Detail 'not run, since an earlier part failed'
-        continue
-    }
+        # A later part of the end-to-end test would act on a sandbox that isn't what it expects
+        if ($isEndToEnd -and ($script:Results | Where-Object Status -EQ 'FAIL')) {
+            Add-Result -Status SKIP -Check $name -Detail 'not run, since an earlier part failed'
+            continue
+        }
 
-    if ($name -eq 'local') {
-        Invoke-LocalTest -RepositoryRoot $repositoryRoot
-        continue
-    }
+        if ($name -eq 'local') {
+            Invoke-LocalTest -RepositoryRoot $repositoryRoot
+            continue
+        }
 
-    # These have their own preflight, since they also run when the sandbox is only partly there or gone
-    if ($name -in 'clean-up', 'setup') {
-        Invoke-CheckGroup -Name $name -Script {
-            if ($name -eq 'clean-up') {
-                Invoke-CleanUpTest -RepositoryRoot $repositoryRoot -DryRun:$runDryRun
-            } else {
-                Invoke-SetupTest -RepositoryRoot $repositoryRoot -KiteVersion $runKiteVersion -DryRun:$runDryRun
+        # These have their own preflight, since they also run when the sandbox is only partly there or gone
+        if ($name -in 'clean-up', 'setup') {
+            Invoke-CheckGroup -Name $name -Script {
+                if ($name -eq 'clean-up') {
+                    Invoke-CleanUpTest -RepositoryRoot $repositoryRoot -DryRun:$runDryRun
+                } else {
+                    Invoke-SetupTest -RepositoryRoot $repositoryRoot -KiteVersion $runKiteVersion -DryRun:$runDryRun
+                }
+            }
+            $context = $null
+            continue
+        }
+
+        if (-not $context) {
+            try {
+                $context = Get-SandboxContext
+            } catch {
+                Add-Result -Status FAIL -Check 'Sandbox preflight' -Detail $_.Exception.Message
+                # In the end-to-end test setup has run by now, and the loop records the remaining parts
+                if ($isEndToEnd) { continue }
+                Write-Host 'The sandbox parts did not run.'
+                $preflightFailed = $true
+                break
             }
         }
-        $context = $null
-        continue
-    }
 
-    if (-not $context) {
-        try {
-            $context = Get-SandboxContext
-        } catch {
-            Add-Result -Status FAIL -Check 'Sandbox preflight' -Detail $_.Exception.Message
-            # In the end-to-end test setup has run by now, and the loop records the remaining parts
-            if ($isEndToEnd) { continue }
-            Write-Host 'The sandbox parts did not run.'
-            $preflightFailed = $true
-            break
+        Invoke-CheckGroup -Name $name -Script {
+            if ($isEndToEnd) { Wait-SandboxIdle }
+            switch ($name) {
+                'update' { Invoke-UpdateTest -Context $context -RepositoryRoot $repositoryRoot -KiteVersion $runKiteVersion -DryRun:$runDryRun }
+                'verify' { Invoke-VerifyTest -Context $context }
+                'status-labels' { Invoke-StatusLabelTest -Context $context -RepositoryRoot $repositoryRoot -DryRun:$runDryRun }
+                'release-flow' { Invoke-ReleaseFlowTest -Context $context -DryRun:$runDryRun }
+                'prd-lock' { Invoke-PrdLockTest -Context $context -DryRun:$runDryRun }
+                'clone' { Invoke-CloneTest -RepositoryRoot $repositoryRoot -DryRun:$runDryRun }
+            }
         }
+        # Later parts read the configuration the update left on main
+        if ($name -eq 'update') { $context = $null }
     }
-
-    Invoke-CheckGroup -Name $name -Script {
-        if ($isEndToEnd) { Wait-SandboxIdle }
-        switch ($name) {
-            'update' { Invoke-UpdateTest -Context $context -RepositoryRoot $repositoryRoot -KiteVersion $runKiteVersion -DryRun:$runDryRun }
-            'verify' { Invoke-VerifyTest -Context $context }
-            'status-labels' { Invoke-StatusLabelTest -Context $context -RepositoryRoot $repositoryRoot -DryRun:$runDryRun }
-            'release-flow' { Invoke-ReleaseFlowTest -Context $context -DryRun:$runDryRun }
-            'prd-lock' { Invoke-PrdLockTest -Context $context -DryRun:$runDryRun }
-            'clone' { Invoke-CloneTest -RepositoryRoot $repositoryRoot -DryRun:$runDryRun }
-        }
-    }
-    # Later parts read the configuration the update left on main
-    if ($name -eq 'update') { $context = $null }
+} finally {
+    Restore-AzureContext
 }
 
 if ($isEndToEnd -and $plan.Remaining) {

@@ -29,6 +29,10 @@ param(
     # The repository to label, as 'owner/name'
     [string]$Repository,
 
+    # The branch strategy of the sandbox
+    [ValidateSet('github', 'release')]
+    [string]$BranchStrategy = 'github',
+
     # Runs Set-Platform with -WhatIf
     [switch]$Preview
 )
@@ -41,8 +45,8 @@ $stepWarnings = @()
 $result = switch ($Step) {
     'Initialize' {
         $configTemplates = Join-Path $TemplateFolder 'config'
-        # The sandbox uses Release Flow, so it keeps the stg entries, and it has the platform environments but no platform workflows
-        $config = New-PlatformConfigStructure -InputFolder $configTemplates -OutputFolder ./config -BranchStrategy release -PlatformWorkflow -ErrorAction Stop
+        # The sandbox uses GitHub Flow, so it has no stg entries, and it has the platform environments but no platform workflows
+        $config = New-PlatformConfigStructure -InputFolder $configTemplates -OutputFolder ./config -BranchStrategy $BranchStrategy -PlatformWorkflow -ErrorAction Stop
         @{ UniqueId = New-RandomUniqueId; Config = $config }
     }
     'Platform' {
@@ -50,7 +54,7 @@ $result = switch ($Step) {
     }
     'Workflow' {
         $output = Join-Path $WorkFolder 'pipelines'
-        New-PlatformWorkflow -InputFolder $TemplateFolder -OutputFolder $output -BranchStrategy release -WorkflowType both `
+        New-PlatformWorkflow -InputFolder $TemplateFolder -OutputFolder $output -BranchStrategy $BranchStrategy -WorkflowType both `
             -ErrorVariable stepErrors -WarningVariable stepWarnings
     }
     'Labels' {

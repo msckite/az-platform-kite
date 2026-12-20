@@ -29,20 +29,14 @@ function Get-OptionalSandboxFile {
 function Get-CleanUpTarget {
     $null = Invoke-Gh -Arguments @('auth', 'status')
 
-    $azure = Get-AzContext
-    if (-not $azure) {
-        throw 'Not signed in to Azure. Run Connect-AzAccount.'
-    }
-    if ($azure.Subscription.Name -ne $script:SandboxSubscriptionName) {
-        throw "The Azure context is on subscription '$($azure.Subscription.Name)'. Run Set-AzContext -Subscription $script:SandboxSubscriptionName"
-    }
+    $tenantId = Get-SandboxAzureTenant
 
     $target = [pscustomobject]@{
-        SubscriptionScope = "/subscriptions/$($azure.Subscription.Id)"
-        Repository        = Get-SandboxRepository
+        SubscriptionScopes = @($script:SandboxSubscriptionId.Values | ForEach-Object { "/subscriptions/$_" })
+        Repository         = Get-SandboxRepository
         # serviceShort and uniqueId; empty when there is no configuration to read them from
-        Own               = ''
-        ConfiguredGroups  = @()
+        Own                = ''
+        ConfiguredGroups   = @()
     }
     if (-not $target.Repository) { return $target }
 
@@ -58,8 +52,8 @@ function Get-CleanUpTarget {
     if ($configured -ne $script:SandboxRepository) {
         throw "The sandbox configuration names repository '$configured' instead of '$script:SandboxRepository'."
     }
-    if ($global.tenantId -ne $azure.Tenant.Id) {
-        throw "The sandbox configuration names another tenant than the one '$script:SandboxSubscriptionName' is in."
+    if ($global.tenantId -ne $tenantId) {
+        throw 'The sandbox configuration names another tenant than the one of the sandbox subscriptions.'
     }
     if ($global.serviceShort -cne $script:SandboxServiceShort) {
         throw "The sandbox configuration has serviceShort '$($global.serviceShort)' instead of '$script:SandboxServiceShort'."
@@ -82,8 +76,15 @@ function Get-SandboxResource {
     param([object]$Target)
 
     $service = $script:SandboxServiceShort
-    $resourceGroups = @(Get-AzResourceGroup -ErrorAction Stop |
-            Where-Object { $_.ResourceGroupName -like "*$service*" } | ForEach-Object { $_.ResourceGroupName })
+    # Resource group name -> the subscription it is in
+    $subscription = @{}
+    foreach ($id in $script:SandboxSubscriptionId.Values) {
+        Use-SandboxSubscription -SubscriptionId $id
+        foreach ($group in Get-AzResourceGroup -ErrorAction Stop | Where-Object { $_.ResourceGroupName -like "*$service*" }) {
+            $subscription[$group.ResourceGroupName] = $id
+        }
+    }
+    $resourceGroups = @($subscription.Keys | Sort-Object)
     $entraGroups = @(
         Get-AzADGroup -Filter "startswith(mailNickname,'sg-$service')" -ErrorAction Stop
         foreach ($nickname in $Target.ConfiguredGroups) { Get-AzADGroup -Filter "mailNickname eq '$nickname'" -ErrorAction Stop }
@@ -93,6 +94,7 @@ function Get-SandboxResource {
 
     return [pscustomobject]@{
         ResourceGroups = @($resourceGroups | Where-Object { & $isOwn $_ })
+        Subscription   = $subscription
         EntraGroups    = @($entraGroups | Where-Object { & $isOwn $_.MailNickname })
         Others         = @(
             $resourceGroups | Where-Object { -not (& $isOwn $_) } | ForEach-Object { "resource group $_" }
@@ -108,6 +110,7 @@ function Get-SandboxSubscriptionRole {
 
     $principals = @(
         foreach ($groupName in $Resource.ResourceGroups) {
+            Use-SandboxSubscription -SubscriptionId $Resource.Subscription[$groupName]
             Get-AzUserAssignedIdentity -ResourceGroupName $groupName -ErrorAction Stop |
                 ForEach-Object { [pscustomobject]@{ Id = $_.PrincipalId; Name = $_.Name } }
         }
@@ -116,9 +119,9 @@ function Get-SandboxSubscriptionRole {
 
     # Without a principal id, role assignments of others would be found
     foreach ($principal in $principals | Where-Object { $_.Id }) {
-        Get-AzRoleAssignment -ObjectId $principal.Id -ErrorAction Stop |
-            Where-Object { $_.Scope -eq $Target.SubscriptionScope -and $_.ObjectId -eq $principal.Id } |
-            ForEach-Object { [pscustomobject]@{ PrincipalId = $principal.Id; Principal = $principal.Name; Role = $_.RoleDefinitionName } }
+        Get-SandboxRoleAssignment -ObjectId $principal.Id |
+            Where-Object { $_.Scope -in $Target.SubscriptionScopes -and $_.ObjectId -eq $principal.Id } |
+            ForEach-Object { [pscustomobject]@{ PrincipalId = $principal.Id; Principal = $principal.Name; Role = $_.RoleDefinitionName; Scope = $_.Scope } }
     }
 }
 
@@ -188,9 +191,10 @@ function Clear-SandboxAzure {
     param([object]$Target, [object]$Resource, [object[]]$Role)
 
     foreach ($assignment in $Role) {
-        $label = "subscription role $($assignment.Role) of $($assignment.Principal)"
+        $label = "subscription role $($assignment.Role) of $($assignment.Principal) on $($assignment.Scope)"
         Invoke-CheckGroup -Name "Remove $label" -Script {
-            $null = Remove-AzRoleAssignment -ObjectId $assignment.PrincipalId -RoleDefinitionName $assignment.Role -Scope $Target.SubscriptionScope -ErrorAction Stop
+            Use-SandboxSubscription -SubscriptionId $assignment.Scope.Split('/')[-1]
+            $null = Remove-AzRoleAssignment -ObjectId $assignment.PrincipalId -RoleDefinitionName $assignment.Role -Scope $assignment.Scope -ErrorAction Stop
             Add-Result -Status PASS -Check "Removed $label"
         }
     }
@@ -204,6 +208,7 @@ function Clear-SandboxAzure {
 
     foreach ($groupName in $Resource.ResourceGroups) {
         Invoke-CheckGroup -Name "Delete resource group $groupName" -Script {
+            Use-SandboxSubscription -SubscriptionId $Resource.Subscription[$groupName]
             $null = Remove-AzResourceGroup -Name $groupName -Force -ErrorAction Stop
             Add-Result -Status PASS -Check "Deleted resource group $groupName"
         }
@@ -222,10 +227,11 @@ function Get-CleanUpRemainder {
         $seen.Left = @(
             $current.ResourceGroups | ForEach-Object { "resource group $_" }
             $current.EntraGroups | ForEach-Object { "Entra group $($_.MailNickname)" }
-            if ($Role) {
-                Get-AzRoleAssignment -Scope $Target.SubscriptionScope -ErrorAction Stop |
-                    Where-Object { $_.Scope -eq $Target.SubscriptionScope -and $_.ObjectId -in $Role.PrincipalId } |
-                    ForEach-Object { "subscription role $($_.RoleDefinitionName) of $($_.ObjectId)" }
+            foreach ($scope in $Target.SubscriptionScopes | Where-Object { $Role }) {
+                Use-SandboxSubscription -SubscriptionId $scope.Split('/')[-1]
+                Get-AzRoleAssignment -Scope $scope -ErrorAction Stop |
+                    Where-Object { $_.Scope -eq $scope -and $_.ObjectId -in $Role.PrincipalId } |
+                    ForEach-Object { "subscription role $($_.RoleDefinitionName) of $($_.ObjectId) on $scope" }
             }
         )
         $seen.Left.Count -eq 0
@@ -255,7 +261,7 @@ function Invoke-AzureCleanUp {
     }
 
     $items = @(
-        $roles | ForEach-Object { "subscription role $($_.Role) of $($_.Principal)" }
+        $roles | ForEach-Object { "subscription role $($_.Role) of $($_.Principal) on $($_.Scope)" }
         $resource.EntraGroups | ForEach-Object { "Entra group $($_.MailNickname)" }
         $resource.ResourceGroups | ForEach-Object { "resource group $_" }
     )

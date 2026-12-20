@@ -23,7 +23,8 @@ function Invoke-SetupStep {
     $arguments = @(
         '-NoProfile', '-NonInteractive', '-File', "$PSScriptRoot/Invoke-ModuleStep.ps1", '-Step', $Step,
         '-ModulePath', $Session.ModulePath, '-TemplateFolder', $Session.TemplateFolder,
-        '-WorkFolder', $Session.WorkFolder, '-ResultPath', $resultPath, '-Repository', $script:SandboxRepository
+        '-WorkFolder', $Session.WorkFolder, '-ResultPath', $resultPath, '-Repository', $script:SandboxRepository,
+        '-BranchStrategy', $script:SandboxBranchStrategy
     )
     if ($Preview) { $arguments += '-Preview' }
 
@@ -43,19 +44,10 @@ function Get-SetupTarget {
 
     $null = Invoke-Gh -Arguments @('auth', 'status')
 
-    $azure = Get-AzContext
-    if (-not $azure) {
-        throw 'Not signed in to Azure. Run Connect-AzAccount.'
-    }
-    if ($azure.Subscription.Name -ne $script:SandboxSubscriptionName) {
-        throw "The Azure context is on subscription '$($azure.Subscription.Name)'. Run Set-AzContext -Subscription $script:SandboxSubscriptionName"
-    }
-
     return [pscustomobject]@{
-        TenantId       = $azure.Tenant.Id
-        SubscriptionId = $azure.Subscription.Id
-        KiteVersion    = Get-PipelineKiteVersion -KiteVersion $KiteVersion
-        Repository     = Get-SandboxRepository
+        TenantId    = Get-SandboxAzureTenant
+        KiteVersion = Get-PipelineKiteVersion -KiteVersion $KiteVersion
+        Repository  = Get-SandboxRepository
     }
 }
 
@@ -130,13 +122,31 @@ function Edit-SetupConfig {
     $global.displayName = $script:SandboxDisplayName
     $global.sourceControl.owner = $owner
     $global.sourceControl.repository = $name
-    $global.sourceControl.branchStrategy = 'release'
+    $global.sourceControl.branchStrategy = $script:SandboxBranchStrategy
     $global | ConvertTo-Json -Depth 5 | Set-Content -Path $path -Encoding utf8NoBOM
 
-    # The sandbox lives in one subscription, so every resource group names it
+    # Each resource group is in the subscription of its own
     $resourceGroupsPath = Join-Path $ConfigFolder 'platform/resource-groups.jsonc'
-    (Get-Content -Path $resourceGroupsPath -Raw).Replace('"subscriptionId": ""', "`"subscriptionId`": `"$($Target.SubscriptionId)`"") |
-        Set-Content -Path $resourceGroupsPath -Encoding utf8NoBOM -NoNewline
+    $resourceGroups = Get-Content -Path $resourceGroupsPath -Raw | ConvertFrom-Json
+    foreach ($group in $resourceGroups.resourceGroups) {
+        $group.subscriptionId = Get-SandboxSubscriptionId -ResourceGroupId $group.id
+    }
+    $resourceGroups | ConvertTo-Json -Depth 10 | Set-Content -Path $resourceGroupsPath -Encoding utf8NoBOM
+
+    # The platform identities manage every subscription, so each gets the roles it has on the platform subscription on
+    # the dev and prd subscriptions too
+    $environmentsPath = Join-Path $ConfigFolder 'platform/environments.jsonc'
+    $environments = Get-Content -Path $environmentsPath -Raw | ConvertFrom-Json
+    foreach ($environment in $environments.environments | Where-Object { $_.environmentCode -eq 'platform' }) {
+        foreach ($identity in $environment.pipelines.userAssignedIdentity) {
+            $onOthers = foreach ($groupId in 'dev', 'prd') {
+                $identity.roleAssignments | Where-Object { $_.scope -eq 'subscription' } |
+                    ForEach-Object { [pscustomobject]@{ role = $_.role; resourceGroupId = $groupId; scope = 'subscription' } }
+            }
+            $identity.roleAssignments = @($identity.roleAssignments) + @($onOthers)
+        }
+    }
+    $environments | ConvertTo-Json -Depth 12 | Set-Content -Path $environmentsPath -Encoding utf8NoBOM
 
     return $global
 }
@@ -360,12 +370,17 @@ function Test-SetupRelease {
     }
     if (-not $passed) { return }
 
+    $stacksBefore = @(Get-PrdStackState -Pipeline $PrdPipeline)
     $changeSha = Merge-SandboxPullRequest -Number $pull.number -HeadSha $headSha -Title $script:SetupTitle `
         -AllowedPath $File.path -Check 'Pipeline pull request is merged'
     if (-not $changeSha) { return }
     $null = Clear-SandboxRef -Ref "heads/$script:SetupBranch"
 
-    Test-ChangeToProduction -ChangeSha $changeSha -Since $pull.created_at -PrdPipeline $PrdPipeline
+    if ($script:SandboxBranchStrategy -eq 'release') {
+        Test-ChangeToProduction -ChangeSha $changeSha -Since $pull.created_at -PrdPipeline $PrdPipeline
+    } else {
+        Test-ChangeDeployed -ChangeSha $changeSha -StacksBefore $stacksBefore -PrdPipeline $PrdPipeline
+    }
 }
 
 function Invoke-SetupTest {

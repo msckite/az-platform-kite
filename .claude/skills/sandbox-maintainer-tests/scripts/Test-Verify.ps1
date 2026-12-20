@@ -88,11 +88,13 @@ function Test-SandboxAzure {
     param([object]$Context)
 
     $global = $Context.Global
-    $subscriptionScope = "/subscriptions/$((Get-AzContext).Subscription.Id)"
     $resourceGroups = @{}
+    $subscriptionOf = @{}
 
     foreach ($config in $Context.ResourceGroups) {
         $name = Expand-Placeholder -Value $config.name -Global $global
+        $subscriptionOf[$config.id] = if ($config.subscriptionId) { $config.subscriptionId } else { Get-SandboxSubscriptionId -ResourceGroupId $config.id }
+        Use-SandboxSubscription -SubscriptionId $subscriptionOf[$config.id]
         $group = Get-AzResourceGroup -Name $name -ErrorAction SilentlyContinue
         if (-not $group) {
             Add-Result -Status FAIL -Check "Resource group $name" -Detail 'missing'
@@ -122,6 +124,7 @@ function Test-SandboxAzure {
             continue
         }
 
+        Use-SandboxSubscription -SubscriptionId $subscriptionOf[$pipeline.ResourceGroupId]
         $identity = Get-AzUserAssignedIdentity -ResourceGroupName $group.ResourceGroupName -Name $identityName -ErrorAction SilentlyContinue
         if (-not $identity) {
             Add-Result -Status FAIL -Check "Identity $identityName" -Detail 'missing'
@@ -135,9 +138,9 @@ function Test-SandboxAzure {
         Test-Condition -Condition ([bool]$credential -and $credential.Subject -cin $expectedSubjects) `
             -Check "Identity $identityName federated credential" -Detail $(if ($credential) { $credential.Subject } else { 'missing' })
 
-        $assignments = @(Get-AzRoleAssignment -ObjectId $identity.PrincipalId)
+        $assignments = @(Get-SandboxRoleAssignment -ObjectId $identity.PrincipalId)
         $missing = foreach ($assignment in $pipeline.Identity.roleAssignments) {
-            $scope = if ($assignment.scope -eq 'subscription') { $subscriptionScope } else { $resourceGroups[$assignment.resourceGroupId].ResourceId }
+            $scope = if ($assignment.scope -eq 'subscription') { "/subscriptions/$($subscriptionOf[$assignment.resourceGroupId])" } else { $resourceGroups[$assignment.resourceGroupId].ResourceId }
             if (-not $scope -or -not (Test-RoleAssignment -Assignments $assignments -Role $assignment.role -Scope $scope)) {
                 "$($assignment.role) on $(if ($assignment.scope -eq 'subscription') { 'the subscription' } else { $assignment.resourceGroupId })"
             }
@@ -145,13 +148,20 @@ function Test-SandboxAzure {
         $detail = if ($missing) { "missing: $($missing -join ', ')" } else { '' }
         Test-Condition -Condition (-not $missing) -Check "Identity $identityName role assignments" -Detail $detail
 
-        $unexpected = @($assignments | Where-Object { $_.Scope -eq $subscriptionScope -and $_.RoleDefinitionName -notin @($pipeline.Identity.roleAssignments | Where-Object { $_.scope -eq 'subscription' }).role })
+        $subscriptionScopes = @($script:SandboxSubscriptionId.Values | ForEach-Object { "/subscriptions/$_" })
+        $unexpected = @($assignments | Where-Object {
+                $assigned = $_
+                $assigned.Scope -in $subscriptionScopes -and -not ($pipeline.Identity.roleAssignments | Where-Object {
+                        $_.scope -eq 'subscription' -and $_.role -eq $assigned.RoleDefinitionName -and "/subscriptions/$($subscriptionOf[$_.resourceGroupId])" -eq $assigned.Scope
+                    })
+            })
         if ($unexpected) {
             Add-Result -Status WARN -Check "Identity $identityName has subscription roles the configuration doesn't list" -Detail ($unexpected.RoleDefinitionName -join ', ')
         }
 
         $stackName = $pipeline.Variables['DEPLOYMENT_STACK_NAME']
         if ($stackName) {
+            Use-SandboxSubscription -SubscriptionId $subscriptionOf[$pipeline.ResourceGroupId]
             $stack = Get-AzResourceGroupDeploymentStack -ResourceGroupName $group.ResourceGroupName -Name $stackName -ErrorAction SilentlyContinue
             if (-not $stack) {
                 Add-Result -Status WARN -Check "Deployment stack $stackName" -Detail 'not deployed yet'
@@ -170,7 +180,7 @@ function Test-SandboxAzure {
             continue
         }
 
-        $assignments = @(Get-AzRoleAssignment -ObjectId $entraGroup[0].Id)
+        $assignments = @(Get-SandboxRoleAssignment -ObjectId $entraGroup[0].Id)
         $missing = foreach ($assignment in $config.roleAssignments) {
             $scope = $resourceGroups[$assignment.resourceGroupId].ResourceId
             if (-not $scope -or -not (Test-RoleAssignment -Assignments $assignments -Role $assignment.role -Scope $scope)) {
