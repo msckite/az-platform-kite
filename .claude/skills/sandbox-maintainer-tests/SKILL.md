@@ -16,7 +16,7 @@ A maintainer tool for this repository. It is not a consumer template and doesn't
 | `local` | Build, Pester tests, help test, script analysis, Markdown lint | Build output only |
 | `clean-up` | Removes the sandbox from Azure and Entra and empties its local clone; you delete the repository | **Deletes** its resource groups, Entra groups, subscription roles and the content of the local clone |
 | `setup` | Creates the sandbox from nothing, with this checkout's cmdlets and templates | The repository, Azure and Entra resources, roles on the subscription, releases and deployments up to `prd` |
-| `update` | Applies this checkout's cmdlets and pipeline templates to the existing sandbox | Azure, Entra and GitHub settings, labels, a pull request, which it merges, and deployments to `dev` and `stg` that the merge starts |
+| `update` | Applies this checkout's cmdlets and pipeline templates to an existing sandbox with the `release` strategy; it refuses the `github` sandbox that `setup` creates | Azure, Entra and GitHub settings, labels, a pull request, which it merges, and deployments to `dev` and `stg` that the merge starts |
 | `verify` | Compares the sandbox repository, Azure and Entra with the configuration on the sandbox's `main` | No |
 | `status-labels` | Takes a test issue through its statuses and expects the `status:` label to follow | A test issue, branch and pull request, which it merges, and workflow runs in the sandbox |
 | `release-flow` | Takes a test change through CI and on to `prd`: with the `release` strategy through `stg` and the release pull requests, with `github` through CI on `dev` and the CD that follows the merge | Merged pull requests, deployments and, with `release`, releases up to `prd` in the sandbox |

@@ -273,7 +273,9 @@ function Get-SandboxFile {
 function Get-SandboxSubscriptionId {
     param([string]$ResourceGroupId)
 
-    return $script:SandboxSubscriptionId[$ResourceGroupId]
+    $id = $script:SandboxSubscriptionId[$ResourceGroupId]
+    if (-not $id) { throw "Resource group '$ResourceGroupId' has no sandbox subscription. Choose from: $($script:SandboxSubscriptionId.Keys -join ', ')" }
+    return $id
 }
 
 # The tenant of the sandbox subscriptions. Throws when the sign-in can't reach both or they differ
