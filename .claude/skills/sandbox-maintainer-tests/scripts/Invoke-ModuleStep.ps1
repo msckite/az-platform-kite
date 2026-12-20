@@ -41,8 +41,8 @@ $stepWarnings = @()
 $result = switch ($Step) {
     'Initialize' {
         $configTemplates = Join-Path $TemplateFolder 'config'
-        $config = New-PlatformConfigStructure -InputFolder $configTemplates -OutputFolder ./config -ErrorAction Stop
-        Copy-Item -Path (Join-Path $configTemplates 'platform') -Destination ./config -Recurse -ErrorAction Stop
+        # Keeps the platform entries; the sandbox has the platform environments but no platform workflows
+        $config = New-PlatformConfigStructure -InputFolder $configTemplates -OutputFolder ./config -PlatformWorkflow -ErrorAction Stop
         @{ UniqueId = New-RandomUniqueId; Config = $config }
     }
     'Platform' {
