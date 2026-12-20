@@ -114,7 +114,6 @@ Describe 'New-PlatformWorkflow' {
 {
   "templateVersion": "1.0.0",
   "tenantId": "00000000-0000-0000-0000-000000000000",
-  "subscriptionId": "00000000-0000-0000-0000-000000000000",
   "uniqueId": "abc1234",
   "serviceShort": "kite",
   "displayName": "Kite",

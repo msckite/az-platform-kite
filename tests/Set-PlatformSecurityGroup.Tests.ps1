@@ -12,6 +12,13 @@ Describe 'Set-PlatformSecurityGroup' {
 
         # Shadows the real Az.Accounts cmdlet so the cmdlet's sign-in check passes without a real Azure login;
         # the underlying Az.Resources cmdlets still run for real and no-op gracefully when unauthenticated
+        # Every subscription the config names is visible to the fake sign-in
+        function Get-AzSubscription {
+            [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '', Justification = 'Mirrors the real cmdlet signature.')]
+            param($SubscriptionId, $TenantId)
+            [PSCustomObject]@{ Id = $SubscriptionId }
+        }
+
         function Get-AzContext {
             [PSCustomObject]@{
                 Account      = [PSCustomObject]@{ Id = 'tester@example.com' }
@@ -25,7 +32,6 @@ Describe 'Set-PlatformSecurityGroup' {
 {
   "templateVersion": "1.0.0",
   "tenantId": "11111111-1111-1111-1111-111111111111",
-  "subscriptionId": "22222222-2222-2222-2222-222222222222",
   "uniqueId": "testid",
   "serviceShort": "tst",
   "displayName": "Test Service",
@@ -86,29 +92,29 @@ Describe 'Set-PlatformSecurityGroup' {
         { Set-PlatformSecurityGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -SecurityGroupsConfigPath $platform } | Should -Throw '*must have a non-empty "roleAssignments" array*'
     }
 
-    It 'throws when a role assignment sets neither resourceGroupId nor scope' {
+    It 'throws when a role assignment names no resourceGroupId' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-noscope.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
         '{"templateVersion":"1.0.0","resourceGroups":[],"securityGroups":[{"displayName":"Devs","mailNickname":"sg-devs","roleAssignments":[{"role":"Contributor"}]}]}' | Set-Content -Path $platform
 
-        { Set-PlatformSecurityGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -SecurityGroupsConfigPath $platform } | Should -Throw '*must set exactly one of "resourceGroupId" or "scope"*'
+        { Set-PlatformSecurityGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -SecurityGroupsConfigPath $platform } | Should -Throw '*role assignment without a "resourceGroupId"*'
     }
 
-    It 'throws when a role assignment sets both resourceGroupId and scope' {
+    It 'throws when a subscription scope role assignment names no resourceGroupId' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-bothscope.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
-        '{"templateVersion":"1.0.0","resourceGroups":[],"securityGroups":[{"displayName":"Devs","mailNickname":"sg-devs","roleAssignments":[{"role":"Contributor","resourceGroupId":"dev","scope":"subscription"}]}]}' | Set-Content -Path $platform
+        '{"templateVersion":"1.0.0","resourceGroups":[],"securityGroups":[{"displayName":"Devs","mailNickname":"sg-devs","roleAssignments":[{"role":"Contributor","scope":"subscription"}]}]}' | Set-Content -Path $platform
 
-        { Set-PlatformSecurityGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -SecurityGroupsConfigPath $platform } | Should -Throw '*must set exactly one of "resourceGroupId" or "scope"*'
+        { Set-PlatformSecurityGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -SecurityGroupsConfigPath $platform } | Should -Throw '*role assignment without a "resourceGroupId"*'
     }
 
     It 'throws when a role assignment scope is not ''subscription''' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-badscope.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
-        '{"templateVersion":"1.0.0","resourceGroups":[],"securityGroups":[{"displayName":"Devs","mailNickname":"sg-devs","roleAssignments":[{"role":"Contributor","scope":"managementGroup"}]}]}' | Set-Content -Path $platform
+        '{"templateVersion":"1.0.0","resourceGroups":[],"securityGroups":[{"displayName":"Devs","mailNickname":"sg-devs","roleAssignments":[{"role":"Contributor","resourceGroupId":"dev","scope":"managementGroup"}]}]}' | Set-Content -Path $platform
 
         { Set-PlatformSecurityGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -SecurityGroupsConfigPath $platform } | Should -Throw '*unsupported "scope" value*'
     }
@@ -139,7 +145,7 @@ Describe 'Set-PlatformSecurityGroup' {
 {
   "templateVersion": "1.0.0",
   "resourceGroups": [
-    { "id": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope" }
+    { "id": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }
   ],
   "securityGroups": [
     { "displayName": "SG Devs", "mailNickname": "sg-msckite-tests-devs", "roleAssignments": [ { "role": "Contributor", "resourceGroupId": "dev" } ] }
@@ -159,12 +165,4 @@ Describe 'Set-PlatformSecurityGroup' {
         { Set-PlatformSecurityGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -SecurityGroupsConfigPath $platform } | Should -Throw '*active Azure tenant*does not match*'
     }
 
-    It 'throws when the active Azure subscription differs from global config' {
-        $global = Join-Path $TestDrive 'global-subscription-mismatch.jsonc'
-        $platform = Join-Path $TestDrive 'platform.jsonc'
-        ($script:ValidGlobalConfig -replace '"subscriptionId": "[^"]+"', '"subscriptionId": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"') | Set-Content -Path $global
-        '{"templateVersion":"1.0.0","resourceGroups":[],"securityGroups":[]}' | Set-Content -Path $platform
-
-        { Set-PlatformSecurityGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -SecurityGroupsConfigPath $platform } | Should -Throw '*active Azure subscription*does not match*'
-    }
 }

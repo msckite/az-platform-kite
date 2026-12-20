@@ -12,6 +12,13 @@ Describe 'Set-PlatformEnvironmentIdentity' {
 
         # Shadows the real Az.Accounts cmdlet so the cmdlet's sign-in check passes without a real Azure login;
         # the underlying Az.Resources cmdlets still run for real and no-op gracefully when unauthenticated
+        # Every subscription the config names is visible to the fake sign-in
+        function Get-AzSubscription {
+            [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '', Justification = 'Mirrors the real cmdlet signature.')]
+            param($SubscriptionId, $TenantId)
+            [PSCustomObject]@{ Id = $SubscriptionId }
+        }
+
         function Get-AzContext {
             [PSCustomObject]@{
                 Account      = [PSCustomObject]@{ Id = 'tester@example.com' }
@@ -25,7 +32,6 @@ Describe 'Set-PlatformEnvironmentIdentity' {
 {
   "templateVersion": "1.0.0",
   "tenantId": "11111111-1111-1111-1111-111111111111",
-  "subscriptionId": "22222222-2222-2222-2222-222222222222",
   "uniqueId": "testid",
   "serviceShort": "tst",
   "displayName": "Test Service",
@@ -225,7 +231,7 @@ Describe 'Set-PlatformEnvironmentIdentity' {
     }
   },
   "resourceGroups": [
-    { "id": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope" }
+    { "id": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }
   ],
   "environments": [
     {
@@ -321,7 +327,7 @@ Describe 'Set-PlatformEnvironmentIdentity' {
         { Set-PlatformEnvironmentIdentity -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -EnvironmentsConfigPath $platform } | Should -Throw '*userAssignedIdentity must have a non-empty "roleAssignments" array*'
     }
 
-    It 'throws when a role assignment sets neither resourceGroupId nor scope' {
+    It 'throws when a role assignment names no resourceGroupId' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-noscope.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
@@ -346,7 +352,7 @@ Describe 'Set-PlatformEnvironmentIdentity' {
 }
 "@ | Set-Content -Path $platform
 
-        { Set-PlatformEnvironmentIdentity -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -EnvironmentsConfigPath $platform } | Should -Throw '*must set exactly one of "resourceGroupId" or "scope"*'
+        { Set-PlatformEnvironmentIdentity -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -EnvironmentsConfigPath $platform } | Should -Throw '*role assignment without a "resourceGroupId"*'
     }
 
     It 'throws when a role assignment scope is not ''subscription''' {
@@ -365,7 +371,7 @@ Describe 'Set-PlatformEnvironmentIdentity' {
       "userAssignedIdentity": {
         "name": "id-dev",
         "federatedCredential": { "name": "fic-dev", "issuer": "https://token.actions.githubusercontent.com", "subjectType": "environment", "audiences": ["api://AzureADTokenExchange"] },
-        "roleAssignments": [ { "role": "Contributor", "scope": "managementGroup" } ]
+        "roleAssignments": [ { "role": "Contributor", "resourceGroupId": "dev", "scope": "managementGroup" } ]
       },
       $script:ValidGitHubEnvironment
       } ]
@@ -385,7 +391,7 @@ Describe 'Set-PlatformEnvironmentIdentity' {
 {
   "templateVersion": "1.0.0",
   "resourceGroups": [
-    { "id": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope" }
+    { "id": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }
   ],
   "environments": [
     {
@@ -412,14 +418,6 @@ Describe 'Set-PlatformEnvironmentIdentity' {
         { Set-PlatformEnvironmentIdentity -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -EnvironmentsConfigPath $platform } | Should -Throw '*active Azure tenant*does not match*'
     }
 
-    It 'throws when the active Azure subscription differs from global config' {
-        $global = Join-Path $TestDrive 'global-subscription-mismatch.jsonc'
-        $platform = Join-Path $TestDrive 'platform.jsonc'
-        ($script:ValidGlobalConfig -replace '"subscriptionId": "[^"]+"', '"subscriptionId": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"') | Set-Content -Path $global
-        '{"templateVersion":"1.0.0","resourceGroups":[],"environments":[]}' | Set-Content -Path $platform
-
-        { Set-PlatformEnvironmentIdentity -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -EnvironmentsConfigPath $platform } | Should -Throw '*active Azure subscription*does not match*'
-    }
 
     It 'reports both pipelines when an environment declares an infra and a workload pipeline' {
         $global = Join-Path $TestDrive 'global.jsonc'
@@ -428,7 +426,7 @@ Describe 'Set-PlatformEnvironmentIdentity' {
         @"
 {
   "templateVersion": "2.0.0",
-  "resourceGroups": [{ "id": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope" }],
+  "resourceGroups": [{ "id": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }],
   "environments": [
     {
       "environmentCode": "dev",
