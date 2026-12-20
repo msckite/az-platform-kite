@@ -91,7 +91,11 @@ means. Say which parts didn't run. Don't report a part as passed when its checks
 
 ## Limits
 
-- The sandbox parts only accept repository `msckite/az-platform-kite-sandbox` and subscription `sub-sandbox`.
+- The sandbox parts only accept repository `msckite/az-platform-kite-sandbox` and three subscriptions, each hard-coded
+  in `Common.ps1`: `platform`, `dev` and `prd`. The sandbox uses the `github` branch strategy, so it has no `stg`.
+- `setup` gives the `platform` and `platform-plan` identities their subscription roles on all three subscriptions, since
+  they provision `dev` and `prd` too. The signed-in account needs rights to assign roles on each of them.
+- `clean-up` and `verify` look in all three subscriptions. `clean-up` removes subscription roles at the scope they sit on.
 - `clean-up` deletes what carries `kitesbx` and the `uniqueId` of the configuration on the sandbox's `main`. It refuses
   a configuration with another repository, subscription, tenant or `serviceShort`. Other `kitesbx` resources, and all
   of them when there's no configuration, are only listed.

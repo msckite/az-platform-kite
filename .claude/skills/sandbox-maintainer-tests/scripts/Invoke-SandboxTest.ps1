@@ -178,6 +178,8 @@ if ($isEndToEnd -and $plan.Remaining) {
     Add-Result -Status SKIP -Check 'The end-to-end test is not complete' -Detail $plan.Remaining
 }
 
+Restore-AzureContext
+
 Write-Host '=== summary'
 foreach ($group in $script:Results | Group-Object Part) {
     $counts = foreach ($status in 'PASS', 'FAIL', 'WARN', 'SKIP') {

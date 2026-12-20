@@ -1,9 +1,15 @@
 # Shared helpers of the sandbox-maintainer-tests skill. Dot-sourced by Invoke-SandboxTest.ps1.
 
-# The only repository and subscription the sandbox parts may touch. These are deliberately not read from the sandbox
-# configuration, so a changed configuration can't point a test somewhere else.
+# The only repository and subscriptions the sandbox parts may touch. These are deliberately not read from the sandbox
+# configuration, so a changed configuration can't point a test somewhere else. Each of the platform, dev and prd
+# resource groups lives in a subscription of its own.
 $script:SandboxRepository = 'msckite/az-platform-kite-sandbox'
-$script:SandboxSubscriptionName = 'sub-sandbox'
+$script:SandboxSubscriptionId = [ordered]@{
+    platform = 'fb806ddb-a9c8-4c23-ade6-4d35ba393dd7'
+    dev = '78bc1153-2aea-42f9-ad6a-54f5170a4c03'
+    prd = '02f3a45f-f2a6-4598-b9a3-0e5b8e8a056d'
+}
+$script:SandboxBranchStrategy = 'github'
 # Part of the name of every resource and Entra group of the sandbox
 $script:SandboxServiceShort = 'kitesbx'
 
@@ -244,6 +250,7 @@ function Get-PrdStackState {
     param([object[]]$Pipeline)
 
     foreach ($item in $Pipeline | Where-Object { $_.Variables['DEPLOYMENT_STACK_NAME'] }) {
+        Use-SandboxSubscription -SubscriptionId $item.SubscriptionId
         $stackName = $item.Variables['DEPLOYMENT_STACK_NAME']
         $stack = Get-AzResourceGroupDeploymentStack -ResourceGroupName $item.Variables['RESOURCE_GROUP_NAME'] -Name $stackName -ErrorAction SilentlyContinue
         $state = if ($stack) { "$($stack.SystemData.LastModifiedAt.ToUniversalTime().ToString('o'))" } else { 'not deployed' }
@@ -262,6 +269,62 @@ function Get-SandboxFile {
     return $content | ConvertFrom-Json
 }
 
+# The subscription a resource group of the sandbox lives in
+function Get-SandboxSubscriptionId {
+    param([string]$ResourceGroupId)
+
+    return $script:SandboxSubscriptionId[$ResourceGroupId]
+}
+
+# The tenant of the sandbox subscriptions. Throws when the sign-in can't reach both or they differ
+function Get-SandboxAzureTenant {
+    if (-not (Get-AzContext)) {
+        throw 'Not signed in to Azure. Run Connect-AzAccount.'
+    }
+    $tenants = foreach ($id in $script:SandboxSubscriptionId.Values) {
+        try {
+            (Get-AzSubscription -SubscriptionId $id -ErrorAction Stop).TenantId
+        } catch {
+            throw "Subscription $id isn't available to the signed-in Azure account: $($_.Exception.Message)"
+        }
+    }
+    if (@($tenants | Sort-Object -Unique).Count -ne 1) {
+        throw 'The sandbox subscriptions are in different tenants.'
+    }
+    return @($tenants)[0]
+}
+
+# Points the Azure context at one of the sandbox subscriptions. Throws for any other, so a changed configuration can't
+# lead a test elsewhere. Restore-AzureContext puts the original context back
+function Use-SandboxSubscription {
+    param([Parameter(Mandatory)][string]$SubscriptionId)
+
+    if ($SubscriptionId -notin $script:SandboxSubscriptionId.Values) {
+        throw "Subscription $SubscriptionId is not a sandbox subscription."
+    }
+    if (-not $script:OriginalAzureContext) { $script:OriginalAzureContext = Get-AzContext }
+    if ((Get-AzContext).Subscription.Id -ne $SubscriptionId) {
+        $null = Set-AzContext -Subscription $SubscriptionId -ErrorAction Stop
+    }
+}
+
+function Restore-AzureContext {
+    if ($script:OriginalAzureContext) {
+        $null = Set-AzContext -Context $script:OriginalAzureContext
+        $script:OriginalAzureContext = $null
+    }
+}
+
+# The role assignments of a principal in every sandbox subscription
+function Get-SandboxRoleAssignment {
+    param([Parameter(Mandatory)][string]$ObjectId)
+
+    foreach ($id in $script:SandboxSubscriptionId.Values) {
+        Use-SandboxSubscription -SubscriptionId $id
+        Get-AzRoleAssignment -ObjectId $ObjectId -ErrorAction Stop
+    }
+}
+
 # Checks the sign-ins and that they point at the sandbox, then returns the sandbox configuration. Throws otherwise.
 function Get-SandboxContext {
     $null = Invoke-Gh -Arguments @('auth', 'status')
@@ -273,16 +336,15 @@ function Get-SandboxContext {
         throw "The sandbox configuration names repository '$configured' instead of '$script:SandboxRepository'."
     }
 
-    $azure = Get-AzContext
-    if (-not $azure) {
-        throw 'Not signed in to Azure. Run Connect-AzAccount.'
-    }
-    if ($azure.Subscription.Name -ne $script:SandboxSubscriptionName -or $azure.Tenant.Id -ne $global.tenantId) {
-        throw "The Azure context is on subscription '$($azure.Subscription.Name)'. Select '$script:SandboxSubscriptionName', the subscription of the sandbox: Set-AzContext -Subscription $script:SandboxSubscriptionName"
+    if ((Get-SandboxAzureTenant) -ne $global.tenantId) {
+        throw 'The sandbox configuration names another tenant than the one of the sandbox subscriptions.'
     }
 
     # A saved context can hold an expired sign-in, which only shows on the first real request
-    $null = Get-AzResourceGroup -ErrorAction Stop
+    foreach ($id in $script:SandboxSubscriptionId.Values) {
+        Use-SandboxSubscription -SubscriptionId $id
+        $null = Get-AzResourceGroup -ErrorAction Stop
+    }
 
     return [pscustomobject]@{
         Repository     = $repository
@@ -301,7 +363,9 @@ function Expand-Placeholder {
         [Parameter(Mandatory)]
         [object]$Global,
 
-        [string]$EnvironmentCode = ''
+        [string]$EnvironmentCode = '',
+
+        [string]$SubscriptionId = $script:SandboxSubscriptionId.platform
     )
 
     $map = @{
@@ -310,7 +374,7 @@ function Expand-Placeholder {
         displayName     = $Global.displayName
         location        = $Global.location
         regionCode      = $Global.regionCode
-        subscriptionId  = (Get-AzContext).Subscription.Id # The sandbox lives in one subscription
+        subscriptionId  = $SubscriptionId
         tenantId        = $Global.tenantId
         owner           = $Global.sourceControl.owner
         repository      = $Global.sourceControl.repository
@@ -335,6 +399,10 @@ function Get-SandboxPipeline {
     $defaults = $Context.Environments.defaults.githubEnvironment
 
     foreach ($environment in $Context.Environments.environments) {
+        # An environment follows the subscription of its resource group
+        $group = $Context.ResourceGroups | Where-Object { $_.id -eq $environment.resourceGroupId }
+        $subscriptionId = if ($group.subscriptionId) { $group.subscriptionId } else { Get-SandboxSubscriptionId -ResourceGroupId $environment.resourceGroupId }
+
         foreach ($pipeline in $environment.pipelines) {
             $github = $pipeline.githubEnvironment
             $policy = $github.protectionRules.deploymentBranchPolicy
@@ -344,12 +412,13 @@ function Get-SandboxPipeline {
             $secrets = @(@($defaults.secrets) + @($github.secrets) | Where-Object { $_ } | ForEach-Object { $_.name } | Sort-Object -Unique)
             $variables = [ordered]@{}
             foreach ($variable in @(@($defaults.variables) + @($github.variables) | Where-Object { $_ })) {
-                $variables[$variable.name] = Expand-Placeholder -Value $variable.value -Global $Context.Global -EnvironmentCode $environment.environmentCode
+                $variables[$variable.name] = Expand-Placeholder -Value $variable.value -Global $Context.Global -EnvironmentCode $environment.environmentCode -SubscriptionId $subscriptionId
             }
 
             [pscustomobject]@{
                 EnvironmentCode = $environment.environmentCode
                 ResourceGroupId = $environment.resourceGroupId
+                SubscriptionId  = $subscriptionId
                 Name            = Expand-Placeholder -Value $github.name -Global $Context.Global -EnvironmentCode $environment.environmentCode
                 Branches        = @($policy.branches | Where-Object { $_ })
                 Tags            = @($policy.tags | Where-Object { $_ })
