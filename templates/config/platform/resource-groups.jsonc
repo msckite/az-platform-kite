@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/msckite/az-platform-kite/refs/heads/main/schemas/resource-groups.schema.json",
-  "templateVersion": "3.0.0",
+  "templateVersion": "4.0.0",
   // Phase 1: Azure resource groups are created first, independently of security groups, environments, identities, and GitHub environments.
   // Every resource group names the Azure subscription it lives in with "subscriptionId" (a GUID, or a placeholder). Environments, their identities and
   // "${subscriptionId}" in GitHub environment secrets follow the subscription of their resource group. Use the same subscription on all of them to run in one subscription.

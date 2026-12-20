@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/msckite/az-platform-kite/refs/heads/main/schemas/security-groups.schema.json",
-  "templateVersion": "3.0.0",
+  "templateVersion": "4.0.0",
   // Phase 2: Entra security groups, created once and assigned RBAC roles against every resource group declared in resource-groups.jsonc.
   "securityGroups": [
     {

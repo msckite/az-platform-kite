@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://raw.githubusercontent.com/msckite/az-platform-kite/refs/heads/main/schemas/environments.schema.json",
-  "schemaVersion": "3.0.0",
+  "schemaVersion": "4.0.0",
   "title": "Environments Config Schema",
   "description": "Phase 3 and 4 configuration: the environments to provision a federated user-assigned identity and a GitHub environment for. Each environment references a resource group declared in resource-groups.jsonc.",
   "type": "object",
@@ -17,7 +17,7 @@
     },
     "templateVersion": {
       "description": "Version of the template contract.",
-      "const": "3.0.0"
+      "const": "4.0.0"
     },
     "defaults": {
       "$ref": "#/definitions/environmentDefaults"

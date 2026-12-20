@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/msckite/az-platform-kite/refs/heads/main/schemas/environments.schema.json",
-  "templateVersion": "3.0.0",
+  "templateVersion": "4.0.0",
   // Applied to every environment that does not set the value itself; a value on an environment always wins.
   // Credential settings and protection rules are filled in field by field; secrets and variables are merged by name.
   "defaults": {
