@@ -33,14 +33,14 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "id",
+        "type",
         "name",
         "location",
         "subscriptionId"
       ],
       "properties": {
-        "id": {
-          "description": "Local id used to reference this resource group from 'environments.jsonc' and 'security-groups.jsonc' role assignments. Not an Azure identifier.",
+        "type": {
+          "description": "Local type used to reference this resource group from 'environments.jsonc' and 'security-groups.jsonc' role assignments (for example platform, dev, stg or prd). Unique within the file. Not an Azure identifier.",
           "type": "string",
           "minLength": 1
         },

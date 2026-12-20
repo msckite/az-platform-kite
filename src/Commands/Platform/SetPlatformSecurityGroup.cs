@@ -80,11 +80,11 @@ namespace MSCKite.Azure.Platform.Commands.Platform
                 return;
             }
 
-            // Resolve every resourceGroupId referenced anywhere in this config up front, so a missing phase-1 resource group fails fast with a clear message
-            var resourceGroupsById = PlatformResourceGroupResolver.Resolve(
+            // Resolve every resourceGroupType referenced anywhere in this config up front, so a missing phase-1 resource group fails fast with a clear message
+            var resourceGroupsByType = PlatformResourceGroupResolver.Resolve(
                 this, globalConfig, resourceGroupConfigs, "PlatformSecurityGroupResourceGroupMissing");
 
-            var items = SecurityGroupPhase.Run(this, globalConfig, securityGroupConfigs, resourceGroupsById);
+            var items = SecurityGroupPhase.Run(this, globalConfig, securityGroupConfigs, resourceGroupsByType);
 
             if (AsHashtable.IsPresent)
             {

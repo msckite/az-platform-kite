@@ -68,7 +68,7 @@ Describe 'Set-Platform' {
             @"
 {
   "templateVersion": "2.0.0",
-  "resourceGroups": [{ "id": "dev", "name": "$ResourceGroupName", "location": "`${location}", "subscriptionId": "22222222-2222-2222-2222-222222222222" }]
+  "resourceGroups": [{ "type": "dev", "name": "$ResourceGroupName", "location": "`${location}", "subscriptionId": "22222222-2222-2222-2222-222222222222" }]
 }
 "@ | Set-Content -Path (Join-Path $platform 'resource-groups.jsonc')
 
@@ -80,7 +80,7 @@ Describe 'Set-Platform' {
       "displayName": "$SecurityGroupDisplayName",
       "mailNickname": "sg-`${uniqueId}`${serviceShort}-devs",
       "description": "Developers",
-      "roleAssignments": [{ "role": "Contributor", "resourceGroupId": "dev" }, { "role": "Reader", "resourceGroupId": "dev", "scope": "subscription" }]
+      "roleAssignments": [{ "role": "Contributor", "resourceGroupType": "dev" }, { "role": "Reader", "resourceGroupType": "dev", "scope": "subscription" }]
     }
   ]
 }
@@ -92,7 +92,7 @@ Describe 'Set-Platform' {
   "environments": [
     {
       "environmentCode": "dev",
-      "resourceGroupId": "dev",
+      "resourceGroupType": "dev",
       "pipelines": [
         {
           "purpose": "infra",
@@ -104,7 +104,7 @@ Describe 'Set-Platform' {
               "subjectType": "environment",
               "audiences": ["api://AzureADTokenExchange"]
             },
-            "roleAssignments": [{ "role": "Contributor", "resourceGroupId": "dev" }]
+            "roleAssignments": [{ "role": "Contributor", "resourceGroupType": "dev" }]
           },
           "githubEnvironment": {
             "name": "msckite-tests-zzz-`${environmentCode}",

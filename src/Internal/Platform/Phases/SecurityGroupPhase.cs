@@ -13,7 +13,7 @@ namespace MSCKite.Azure.Platform.Internal.Platform.Phases
             PSCmdlet cmdlet,
             GlobalConfig globalConfig,
             List<PlatformSecurityGroupConfig> securityGroupConfigs,
-            Dictionary<string, AzureResourceGroupInfo> resourceGroupsById)
+            Dictionary<string, AzureResourceGroupInfo> resourceGroupsByType)
         {
             var placeholders = globalConfig.ToPlaceholderMap();
             var items = new List<PlatformSecurityGroupActionResult>();
@@ -41,7 +41,7 @@ namespace MSCKite.Azure.Platform.Internal.Platform.Phases
                     continue;
                 }
 
-                SyncRoleAssignments(cmdlet, actionResult, config, resourceGroupsById, placeholders);
+                SyncRoleAssignments(cmdlet, actionResult, config, resourceGroupsByType, placeholders);
                 items.Add(actionResult);
             }
 
@@ -146,12 +146,12 @@ namespace MSCKite.Azure.Platform.Internal.Platform.Phases
             PSCmdlet cmdlet,
             PlatformSecurityGroupActionResult actionResult,
             PlatformSecurityGroupConfig config,
-            Dictionary<string, AzureResourceGroupInfo> resourceGroupsById,
+            Dictionary<string, AzureResourceGroupInfo> resourceGroupsByType,
             Dictionary<string, string> placeholders)
         {
             foreach (var roleAssignment in config.RoleAssignments)
             {
-                if (!PlatformResourceGroupResolver.TryResolveRoleAssignmentScope(roleAssignment, resourceGroupsById, out var scope))
+                if (!PlatformResourceGroupResolver.TryResolveRoleAssignmentScope(roleAssignment, resourceGroupsByType, out var scope))
                 {
                     // Missing scope was already reported by PlatformResourceGroupResolver
                     continue;

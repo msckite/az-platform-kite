@@ -4,7 +4,7 @@ namespace MSCKite.Azure.Platform.Models
 {
     public class PlatformResourceGroupActionResult
     {
-        public string Id { get; set; }
+        public string Type { get; set; }
 
         public string Name { get; set; }
 

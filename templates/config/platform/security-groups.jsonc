@@ -10,15 +10,15 @@
       "roleAssignments": [
         {
           "role": "Contributor",
-          "resourceGroupId": "dev"
+          "resourceGroupType": "dev"
         },
         {
           "role": "Contributor",
-          "resourceGroupId": "stg"
+          "resourceGroupType": "stg"
         },
         {
           "role": "Reader",
-          "resourceGroupId": "prd"
+          "resourceGroupType": "prd"
         }
       ]
     },
@@ -29,15 +29,15 @@
       "roleAssignments": [
         {
           "role": "Owner",
-          "resourceGroupId": "dev"
+          "resourceGroupType": "dev"
         },
         {
           "role": "Owner",
-          "resourceGroupId": "stg"
+          "resourceGroupType": "stg"
         },
         {
           "role": "Owner",
-          "resourceGroupId": "prd"
+          "resourceGroupType": "prd"
         }
       ]
     },
@@ -48,15 +48,15 @@
       "roleAssignments": [
         {
           "role": "Reader",
-          "resourceGroupId": "dev"
+          "resourceGroupType": "dev"
         },
         {
           "role": "Reader",
-          "resourceGroupId": "stg"
+          "resourceGroupType": "stg"
         },
         {
           "role": "Reader",
-          "resourceGroupId": "prd"
+          "resourceGroupType": "prd"
         }
       ]
     }

@@ -129,7 +129,7 @@ function Edit-SetupConfig {
     $resourceGroupsPath = Join-Path $ConfigFolder 'platform/resource-groups.jsonc'
     $resourceGroups = Get-Content -Path $resourceGroupsPath -Raw | ConvertFrom-Json
     foreach ($group in $resourceGroups.resourceGroups) {
-        $group.subscriptionId = Get-SandboxSubscriptionId -ResourceGroupId $group.id
+        $group.subscriptionId = Get-SandboxSubscriptionId -ResourceGroupType $group.type
     }
     $resourceGroups | ConvertTo-Json -Depth 10 | Set-Content -Path $resourceGroupsPath -Encoding utf8NoBOM
 
@@ -139,9 +139,9 @@ function Edit-SetupConfig {
     $environments = Get-Content -Path $environmentsPath -Raw | ConvertFrom-Json
     foreach ($environment in $environments.environments | Where-Object { $_.environmentCode -eq 'platform' }) {
         foreach ($identity in $environment.pipelines.userAssignedIdentity) {
-            $onOthers = foreach ($groupId in 'dev', 'prd') {
+            $onOthers = foreach ($groupType in 'dev', 'prd') {
                 $identity.roleAssignments | Where-Object { $_.scope -eq 'subscription' } |
-                    ForEach-Object { [pscustomobject]@{ role = $_.role; resourceGroupId = $groupId; scope = 'subscription' } }
+                    ForEach-Object { [pscustomobject]@{ role = $_.role; resourceGroupType = $groupType; scope = 'subscription' } }
             }
             $identity.roleAssignments = @($identity.roleAssignments) + @($onOthers)
         }

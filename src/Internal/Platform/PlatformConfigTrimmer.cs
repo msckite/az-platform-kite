@@ -35,7 +35,7 @@ namespace MSCKite.Azure.Platform.Internal.Platform
             return codes;
         }
 
-        // Removes every object that is an array element and names an excluded code as its "environmentCode", "id" or "resourceGroupId"
+        // Removes every object that is an array element and names an excluded code as its "environmentCode", "type" or "resourceGroupType"
         internal static string RemoveEntries(string content, ISet<string> excludedCodes)
         {
             if (excludedCodes.Count == 0)
@@ -66,7 +66,7 @@ namespace MSCKite.Azure.Platform.Internal.Platform
         {
             using (var document = JsonDocument.Parse(objectText, DocumentOptions))
             {
-                foreach (var propertyName in new[] { "environmentCode", "id", "resourceGroupId" })
+                foreach (var propertyName in new[] { "environmentCode", "type", "resourceGroupType" })
                 {
                     if (document.RootElement.TryGetProperty(propertyName, out var value) &&
                         value.ValueKind == JsonValueKind.String &&

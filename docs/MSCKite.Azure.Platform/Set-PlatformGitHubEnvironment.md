@@ -4,7 +4,7 @@ external help file: MSCKite.Azure.Platform.dll-Help.xml
 HelpUri: ''
 Locale: en-NL
 Module Name: MSCKite.Azure.Platform
-ms.date: 10/16/2026
+ms.date: 12/20/2026
 PlatyPS schema version: 2024-05-01
 title: Set-PlatformGitHubEnvironment
 ---
@@ -177,7 +177,9 @@ HelpMessage: ''
 
 ### -ResourceGroupsConfigPath
 
-Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `resourceGroupId` references.
+Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `resourceGroupType` references.
+Defaults to `config/platform/resource-groups.jsonc`.
+Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `resourceGroupType` references.
 Defaults to `config/platform/resource-groups.jsonc`.
 
 ```yaml
