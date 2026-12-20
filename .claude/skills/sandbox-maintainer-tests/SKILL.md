@@ -14,7 +14,7 @@ A maintainer tool for this repository. It is not a consumer template and doesn't
 | Part | What it does | Changes anything? |
 | --- | --- | --- |
 | `local` | Build, Pester tests, help test, script analysis, Markdown lint | Build output only |
-| `clean-up` | Removes the sandbox from Azure and Entra; you delete the repository | **Deletes** its resource groups, Entra groups and subscription roles |
+| `clean-up` | Removes the sandbox from Azure and Entra and empties its local clone; you delete the repository | **Deletes** its resource groups, Entra groups, subscription roles and the content of the local clone |
 | `setup` | Creates the sandbox from nothing, with this checkout's cmdlets and templates | The repository, Azure and Entra resources, roles on the subscription, releases and deployments up to `prd` |
 | `update` | Applies this checkout's cmdlets and pipeline templates to the existing sandbox | Azure, Entra and GitHub settings, labels, a pull request, which it merges, and deployments to `dev` and `stg` that the merge starts |
 | `verify` | Compares the sandbox repository, Azure and Entra with the configuration on the sandbox's `main` | No |
@@ -67,7 +67,7 @@ means. Say which parts didn't run. Don't report a part as passed when its checks
 - **Failed status check:** GitHub moves most statuses itself and issue statuses are in public preview, so a failure
   can be GitHub's as well as the workflow's.
 - **Leftover test branch, tag or issue** (a run was interrupted): name it and ask before deleting or closing it.
-- **`clean-up`:** list what it deleted, or in a dry run would delete. List what it didn't remove and ask before
+- **`clean-up`:** list what it deleted, or in a dry run would delete, including the local clone. List what it didn't remove and ask before
   removing any of it. Say whether the repository can be deleted now. Deleting it is the maintainer's step: don't do it.
 - **`update`:** list the platform changes and the files it merged, or in a dry run would merge, and everything it
   reported as left unchanged.
@@ -93,6 +93,9 @@ means. Say which parts didn't run. Don't report a part as passed when its checks
 - `clean-up` deletes what carries `kitesbx` and the `uniqueId` of the configuration on the sandbox's `main`. It refuses
   a configuration with another repository, subscription, tenant or `serviceShort`. Other `kitesbx` resources, and all
   of them when there's no configuration, are only listed.
+- `clean-up` empties the folder `az-platform-kite-sandbox` next to this repository, but only when its `origin` is the
+  sandbox repository and Azure and Entra are clean. The folder itself stays, since a terminal or editor may have it
+  open. Another folder with that name is left alone and reported.
 - `clean-up` starts only without an active workflow run, and doesn't remove resource locks. It doesn't delete the
   repository or its GitHub environments. Delete the repository by hand, and only after Azure and Entra are clean: its
   configuration says what to remove.

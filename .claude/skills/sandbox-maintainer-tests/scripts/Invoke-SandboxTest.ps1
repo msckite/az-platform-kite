@@ -132,7 +132,7 @@ foreach ($name in $selected) {
     if ($name -in 'clean-up', 'setup') {
         Invoke-CheckGroup -Name $name -Script {
             if ($name -eq 'clean-up') {
-                Invoke-CleanUpTest -DryRun:$runDryRun
+                Invoke-CleanUpTest -RepositoryRoot $repositoryRoot -DryRun:$runDryRun
             } else {
                 Invoke-SetupTest -RepositoryRoot $repositoryRoot -KiteVersion $runKiteVersion -DryRun:$runDryRun
             }

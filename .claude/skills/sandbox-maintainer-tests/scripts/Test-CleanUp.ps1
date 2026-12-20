@@ -135,6 +135,53 @@ function Get-CleanUpProblem {
     }
 }
 
+# The local clone of the sandbox: a sibling folder of this repository
+function Get-LocalSandboxClone {
+    param([string]$RepositoryRoot)
+
+    return Join-Path (Split-Path -Path $RepositoryRoot -Parent) ($script:SandboxRepository -split '/')[1]
+}
+
+# Empties the local clone of the sandbox, which a new sandbox makes stale. The folder itself stays, since a terminal or
+# editor may have it open. Only a clone of the sandbox repository is touched
+function Clear-LocalSandboxClone {
+    param([string]$RepositoryRoot, [switch]$DryRun)
+
+    $path = Get-LocalSandboxClone -RepositoryRoot $RepositoryRoot
+    $content = @(if (Test-Path -LiteralPath $path -PathType Container) { Get-ChildItem -LiteralPath $path -Force })
+    if (-not $content) {
+        Add-Result -Status PASS -Check 'No local clone of the sandbox to remove' -Detail $path
+        return
+    }
+
+    $origin = (& git -C $path remote get-url origin 2>$null) -join ''
+    $repository = ($script:SandboxRepository -replace '[.]', '[.]')
+    if ($LASTEXITCODE -ne 0 -or $origin -inotmatch "github[.]com[:/]$repository(?:[.]git)?/?$") {
+        Add-Result -Status WARN -Check 'Local folder not removed, because it is not a clone of the sandbox' -Detail $path
+        return
+    }
+
+    if ($DryRun) {
+        Add-Result -Status INFO -Check "Would remove the $($content.Count) items in the local clone of the sandbox" -Detail $path
+        return
+    }
+    try {
+        $content | Remove-Item -Recurse -Force -ErrorAction Stop
+        Add-Result -Status PASS -Check 'Removed the content of the local clone of the sandbox' -Detail $path
+    } catch {
+        Add-Result -Status FAIL -Check 'Remove the content of the local clone of the sandbox' -Detail "$($_.Exception.Message); $path"
+    }
+}
+
+# Removes the sandbox from Azure and Entra and empties its local clone. The clone stays when Azure or Entra aren't clean
+function Invoke-CleanUpTest {
+    param([string]$RepositoryRoot, [switch]$DryRun)
+
+    Invoke-AzureCleanUp -DryRun:$DryRun
+    if ($script:Results | Where-Object { $_.Part -eq 'clean-up' -and $_.Status -eq 'FAIL' }) { return }
+    Clear-LocalSandboxClone -RepositoryRoot $RepositoryRoot -DryRun:$DryRun
+}
+
 # Removes the sandbox from Azure and Entra. Every item is removed on its own, so one failure doesn't leave the others
 function Clear-SandboxAzure {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'Target', Justification = 'Used inside a script block, which the analyzer cannot follow.')]
@@ -195,7 +242,7 @@ function Add-RepositoryStep {
         -Detail "https://github.com/$script:SandboxRepository/settings"
 }
 
-function Invoke-CleanUpTest {
+function Invoke-AzureCleanUp {
     param([switch]$DryRun)
 
     $target = Get-CleanUpTarget
