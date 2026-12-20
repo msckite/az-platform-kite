@@ -191,7 +191,7 @@ namespace MSCKite.Azure.Platform.Internal.Platform.Phases
                 cmdlet.WriteVerbose($"Assigning role '{role}' to security group '{actionResult.MailNickname}' at scope '{scope}'.");
                 try
                 {
-                    AzureRoleAssignmentHelper.Create(cmdlet, actionResult.ObjectId, scope, role);
+                    AzureRoleAssignmentHelper.Create(cmdlet, actionResult.ObjectId, "Group", scope, role);
                     actionResult.RoleAssignments.Add(new PlatformRoleAssignmentActionResult { Role = role, Scope = scope, Action = "Added" });
                 }
                 catch (InvalidOperationException ex)

@@ -292,7 +292,7 @@ namespace MSCKite.Azure.Platform.Internal.Platform.Phases
                 cmdlet.WriteVerbose($"Assigning role '{role}' to identity '{actionResult.IdentityName}' at scope '{scope}'.");
                 try
                 {
-                    AzureRoleAssignmentHelper.Create(cmdlet, actionResult.PrincipalId, scope, role);
+                    AzureRoleAssignmentHelper.Create(cmdlet, actionResult.PrincipalId, "ServicePrincipal", scope, role);
                     actionResult.RoleAssignments.Add(new PlatformRoleAssignmentActionResult { Role = role, Scope = scope, Action = "Added" });
                 }
                 catch (InvalidOperationException ex)
