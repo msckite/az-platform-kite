@@ -66,7 +66,7 @@ GitHub resolves automatically from the job's `environment:` without the caller p
 On `Contributor` for what-if: by default, a
 [deployment stack what-if](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/deployment-stacks-what-if)
 checks write permission on each resource in the template, and `deploy.ps1` uses that default. The
-`ProviderNoRbac` validation level checks read permission instead. On an existing stack, storing the
+`ProviderNoRbac` validation level checks read permission instead. Storing the
 result still takes `Microsoft.Resources/deploymentStacksWhatIfResults/write`. Deployment stacks use
 the caller's own RBAC, not an elevated deployment identity, so an identity that also deploys needs
 `Contributor` on the target resource group. This is not a downgrade candidate.
