@@ -92,55 +92,28 @@ process {
 
         $stackDeployName = "$($DeploymentStackName)-$((Get-Date -Format 'yyyyMMddHHmmss')[0..11] -join '')"
 
-        if (-not $stack) {
-            if ($WhatIfPreference) {
-                # Compile Bicep to get resource preview
-                try {
-                    $bicepOutput = az bicep build --file $TemplateFile --stdout | ConvertFrom-Json -AsHashtable
-                } catch {
-                    throw $_
-                }
-
-                # Create synthetic result object
-                $result = [PSCustomObject]@{
-                    Id         = "/subscriptions/$SubscriptionId/resourceGroups/$ResourceGroupName"
-                    Name       = $ResourceGroupName
-                    Type       = 'Microsoft.Resources/resourceGroups'
-                    Properties = [PSCustomObject]@{
-                        Changes = [PSCustomObject]@{
-                            ResourceChanges = @(
-                                [PSCustomObject]@{
-                                    Id                = "/subscriptions/$SubscriptionId/resourceGroups/$ResourceGroupName/providers/Microsoft.Resources/deploymentStacks/$DeploymentStackName"
-                                    Type              = 'Microsoft.Resources/deploymentStacks'
-                                    ChangeType        = 'create'
-                                    ChangeCertainty   = 'definite'
-                                    Resources         = ($bicepOutput.resources.Keys | Sort-Object)
-                                    ResourcesCount    = $bicepOutput.resources.Count
-                                    ProvisioningState = 'accepted'
-                                }
-                            )
-                        }
-                    }
-                }
-
+        if ($WhatIfPreference) {
+            # A stack what-if also works before the stack exists, so the first deployment to an environment lists its resources too
+            $stackId = if ($stack) {
+                $stack.Id
             } else {
-                $result = New-AzResourceGroupDeploymentStack @stackInput
+                "/subscriptions/$SubscriptionId/resourceGroups/$ResourceGroupName/providers/Microsoft.Resources/deploymentStacks/$DeploymentStackName"
             }
+
+            $stackWhatIfInput = $stackInput
+
+            $stackWhatIfInput['Name'] = $stackDeployName
+            $stackWhatIfInput['WhatIf'] = $false
+
+            $stackWhatIfInput += @{
+                StackResourceId   = $stackId
+                RetentionInterval = 'PT3H'
+            }
+            $result = New-AzResourceGroupDeploymentStackWhatIfResult @stackWhatIfInput
+        } elseif (-not $stack) {
+            $result = New-AzResourceGroupDeploymentStack @stackInput
         } else {
-            if ($WhatIfPreference) {
-                $stackWhatIfInput = $stackInput
-
-                $stackWhatIfInput['Name'] = $stackDeployName
-                $stackWhatIfInput['WhatIf'] = $false
-
-                $stackWhatIfInput += @{
-                    StackResourceId   = $stack.id
-                    RetentionInterval = 'PT3H'
-                }
-                $result = New-AzResourceGroupDeploymentStackWhatIfResult @stackWhatIfInput
-            } else {
-                $result = Set-AzResourceGroupDeploymentStack @stackInput
-            }
+            $result = Set-AzResourceGroupDeploymentStack @stackInput
         }
 
         Write-Output -InputObject $result
