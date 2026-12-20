@@ -62,7 +62,7 @@ namespace MSCKite.Azure.Platform.Commands.Platform
 
             WriteVerbose($"Found {resourceGroups.Count} resource group(s) in the config.");
 
-            if (!AzureContextHelper.TryGetConfiguredContext(this, globalConfig, out var azureContext, out var azureMessage))
+            if (!AzureContextHelper.TryGetConfiguredContext(this, globalConfig, resourceGroups, out var azureContext, out var azureMessage))
             {
                 ThrowTerminatingError(new ErrorRecord(
                     new InvalidOperationException(azureMessage),

@@ -20,7 +20,10 @@ New-AzRoleAssignment -ObjectId $ObjectId -ObjectType $ObjectType -Scope $Scope -
 
         internal static bool Exists(PSCmdlet cmdlet, string objectId, string scope, string role)
         {
-            return cmdlet.InvokeCommand.InvokeScript(GetScript, objectId, scope, role).FirstOrDefault() != null;
+            using (AzureContextHelper.UseSubscription(cmdlet, AzureContextHelper.GetSubscriptionIdFromScope(scope)))
+            {
+                return cmdlet.InvokeCommand.InvokeScript(GetScript, objectId, scope, role).FirstOrDefault() != null;
+            }
         }
 
         private static bool IsPrincipalNotFound(Exception ex)
@@ -33,23 +36,26 @@ New-AzRoleAssignment -ObjectId $ObjectId -ObjectType $ObjectType -Scope $Scope -
         {
             Exception lastError = null;
 
-            for (var attempt = 1; attempt <= maxAttempts; attempt++)
+            using (AzureContextHelper.UseSubscription(cmdlet, AzureContextHelper.GetSubscriptionIdFromScope(scope)))
             {
-                try
+                for (var attempt = 1; attempt <= maxAttempts; attempt++)
                 {
-                    cmdlet.InvokeCommand.InvokeScript(CreateScript, objectId, objectType, scope, role);
-                    return;
-                }
-                catch (Exception ex)
-                {
-                    lastError = ex;
-                    if (attempt < maxAttempts)
+                    try
                     {
-                        var reason = IsPrincipalNotFound(ex)
-                            ? "waiting for the new principal to replicate in Entra ID"
-                            : ex.Message;
-                        cmdlet.WriteVerbose($"Role assignment not yet applied (attempt {attempt} of {maxAttempts}): {reason}. Retrying in {delayMilliseconds}ms.");
-                        Thread.Sleep(delayMilliseconds);
+                        cmdlet.InvokeCommand.InvokeScript(CreateScript, objectId, objectType, scope, role);
+                        return;
+                    }
+                    catch (Exception ex)
+                    {
+                        lastError = ex;
+                        if (attempt < maxAttempts)
+                        {
+                            var reason = IsPrincipalNotFound(ex)
+                                ? "waiting for the new principal to replicate in Entra ID"
+                                : ex.Message;
+                            cmdlet.WriteVerbose($"Role assignment not yet applied (attempt {attempt} of {maxAttempts}): {reason}. Retrying in {delayMilliseconds}ms.");
+                            Thread.Sleep(delayMilliseconds);
+                        }
                     }
                 }
             }

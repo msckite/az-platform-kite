@@ -44,6 +44,9 @@ namespace MSCKite.Azure.Platform.Internal.Platform.Phases
                     continue;
                 }
 
+                // "${subscriptionId}" is the subscription of the environment's resource group, so each environment's GitHub secrets point at its own subscription
+                basePlaceholders["subscriptionId"] = resourceGroup.SubscriptionId;
+
                 foreach (var pipeline in config.Pipelines)
                 {
                     // Each identity resolves its own "${clientId}", so copy the placeholders per pipeline instead of sharing one map
@@ -107,7 +110,12 @@ namespace MSCKite.Azure.Platform.Internal.Platform.Phases
             }
 
             cmdlet.WriteVerbose($"Environment '{config.EnvironmentCode}': resolving '${{clientId}}' from identity '{identityName}'.");
-            var identity = AzureUserAssignedIdentityHelper.Get(cmdlet, resourceGroup.Name, identityName);
+            AzureUserAssignedIdentityInfo identity;
+            using (AzureContextHelper.UseSubscription(cmdlet, resourceGroup.SubscriptionId))
+            {
+                identity = AzureUserAssignedIdentityHelper.Get(cmdlet, resourceGroup.Name, identityName);
+            }
+
             if (identity == null)
             {
                 cmdlet.WritePhaseError(new ErrorRecord(

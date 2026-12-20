@@ -1,14 +1,13 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://raw.githubusercontent.com/msckite/az-platform-kite/refs/heads/main/schemas/global-config.schema.json",
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "2.0.0",
   "title": "Global Config Schema",
   "description": "Global configuration for the New-PlatformConfigStructure command.",
   "type": "object",
   "required": [
     "templateVersion",
     "tenantId",
-    "subscriptionId",
     "uniqueId",
     "serviceShort",
     "displayName",
@@ -23,7 +22,7 @@
     },
     "templateVersion": {
       "description": "Version of the template contract.",
-      "const": "1.1.0"
+      "const": "2.0.0"
     },
     "kiteVersion": {
       "description": "Azure Platform Kite release this repository is pinned to, without the leading 'v' (e.g. '1.1.0' or '1.1.0-prev1'). Pipelines install exactly this MSCKite.Azure.Platform module version, so a new Kite release only reaches the pipelines when this value is changed in a pull request. Leave empty to always install the latest release (unpinned, not recommended).",
@@ -40,14 +39,6 @@
       "examples": [
         "00000000-0000-0000-0000-000000000000",
         "${TenantId}"
-      ]
-    },
-    "subscriptionId": {
-      "description": "The Azure subscription ID (GUID) for the deployment. Accepts a GUID or a placeholder token (e.g. ${SubscriptionId}).",
-      "type": "string",
-      "examples": [
-        "00000000-0000-0000-0000-000000000000",
-        "${SubscriptionId}"
       ]
     },
     "uniqueId": {

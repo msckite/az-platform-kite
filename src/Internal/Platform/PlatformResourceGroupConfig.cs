@@ -11,6 +11,9 @@ namespace MSCKite.Azure.Platform.Internal.Platform
 
         internal string Location { get; set; }
 
+        // Subscription the resource group lives in; required. Accepts a GUID or a ${placeholder}
+        internal string SubscriptionId { get; set; }
+
         internal Dictionary<string, string> Tags { get; } = new Dictionary<string, string>();
     }
 }

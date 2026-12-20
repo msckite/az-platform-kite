@@ -26,10 +26,9 @@ namespace MSCKite.Azure.Platform.Commands.Bootstrap
         private const string DefaultGlobalConfigTemplate =
 @"{
   ""$schema"": ""https://raw.githubusercontent.com/msckite/az-platform-kite/refs/heads/main/schemas/global-config.schema.json"",
-  ""templateVersion"": ""1.1.0"",
+  ""templateVersion"": ""2.0.0"",
   ""kiteVersion"": """", // Kite release the pipelines install, e.g. ""1.1.0""; filled in by New-PlatformConfigStructure
   ""tenantId"": """",
-  ""subscriptionId"": """",
   ""uniqueId"": """",
   ""serviceShort"": """",
   ""displayName"": """",

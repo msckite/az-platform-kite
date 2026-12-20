@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Management.Automation;
 using MSCKite.Azure.Platform.Internal.Platform;
@@ -44,8 +46,13 @@ if ($azContext -and $azContext.Account) {
             };
         }
 
-        // Verifies that the active Az context is the tenant and subscription declared in global-config.jsonc
-        internal static bool TryGetConfiguredContext(PSCmdlet cmdlet, GlobalConfig globalConfig, out AzureContext azureContext, out string message)
+        // Verifies that the active Az context is the tenant declared in global-config.jsonc and that the signed-in account can use every subscription the resource groups declare
+        internal static bool TryGetConfiguredContext(
+            PSCmdlet cmdlet,
+            GlobalConfig globalConfig,
+            IEnumerable<PlatformResourceGroupConfig> resourceGroups,
+            out AzureContext azureContext,
+            out string message)
         {
             azureContext = GetContext(cmdlet, out message);
             if (!azureContext.IsSignedIn)
@@ -53,19 +60,122 @@ if ($azContext -and $azContext.Account) {
                 return false;
             }
 
-            if (!string.Equals(azureContext.Tenant, globalConfig.TenantId, System.StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(azureContext.Tenant, globalConfig.TenantId, StringComparison.OrdinalIgnoreCase))
             {
                 message = $"The active Azure tenant '{azureContext.Tenant}' does not match global-config.jsonc tenantId '{globalConfig.TenantId}'.";
                 return false;
             }
 
-            if (!string.Equals(azureContext.SubscriptionId, globalConfig.SubscriptionId, System.StringComparison.OrdinalIgnoreCase))
+            List<string> subscriptionIds;
+            try
             {
-                message = $"The active Azure subscription '{azureContext.SubscriptionId}' does not match global-config.jsonc subscriptionId '{globalConfig.SubscriptionId}'.";
+                subscriptionIds = PlatformResourceGroupResolver.CollectSubscriptionIds(globalConfig, resourceGroups);
+            }
+            catch (InvalidOperationException ex)
+            {
+                message = ex.Message;
                 return false;
             }
 
+            foreach (var subscriptionId in subscriptionIds)
+            {
+                if (!TryFindSubscription(cmdlet, subscriptionId, globalConfig.TenantId, out var error))
+                {
+                    message = $"The platform config uses subscription '{subscriptionId}', which the signed-in account cannot access in tenant '{globalConfig.TenantId}': {error}";
+                    return false;
+                }
+            }
+
             return true;
+        }
+
+        private static bool TryFindSubscription(PSCmdlet cmdlet, string subscriptionId, string tenantId, out string error)
+        {
+            error = null;
+            try
+            {
+                var found = cmdlet.InvokeCommand.InvokeScript(
+                    "param($Id, $TenantId) Get-AzSubscription -SubscriptionId $Id -TenantId $TenantId -ErrorAction Stop",
+                    subscriptionId, tenantId).FirstOrDefault();
+                if (found == null)
+                {
+                    error = "not found.";
+                    return false;
+                }
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                error = ex.Message;
+                return false;
+            }
+        }
+
+        // Makes subscriptionId the active Az subscription until the returned scope is disposed, which restores the previous one; does nothing when it is null, empty, or already active
+        internal static IDisposable UseSubscription(PSCmdlet cmdlet, string subscriptionId)
+        {
+            if (string.IsNullOrEmpty(subscriptionId))
+            {
+                return SubscriptionScope.None;
+            }
+
+            var current = GetContext(cmdlet, out _);
+            if (!current.IsSignedIn || string.Equals(current.SubscriptionId, subscriptionId, StringComparison.OrdinalIgnoreCase))
+            {
+                return SubscriptionScope.None;
+            }
+
+            cmdlet.WriteVerbose($"Switching the Azure context to subscription '{subscriptionId}'.");
+            try
+            {
+                cmdlet.InvokeCommand.InvokeScript("param($Id) Set-AzContext -SubscriptionId $Id -ErrorAction Stop | Out-Null", subscriptionId);
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"Could not switch the Azure context to subscription '{subscriptionId}': {ex.Message}", ex);
+            }
+
+            return new SubscriptionScope(cmdlet, current.SubscriptionId);
+        }
+
+        // Extracts the subscription id from an ARM scope such as /subscriptions/{id}/resourceGroups/{name}; null when the scope has none
+        internal static string GetSubscriptionIdFromScope(string scope)
+        {
+            const string prefix = "/subscriptions/";
+            if (scope == null || !scope.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            var rest = scope.Substring(prefix.Length);
+            var end = rest.IndexOf('/');
+            return end < 0 ? rest : rest.Substring(0, end);
+        }
+
+        private sealed class SubscriptionScope : IDisposable
+        {
+            internal static readonly SubscriptionScope None = new SubscriptionScope(null, null);
+
+            private readonly PSCmdlet _cmdlet;
+            private readonly string _previousSubscriptionId;
+
+            internal SubscriptionScope(PSCmdlet cmdlet, string previousSubscriptionId)
+            {
+                _cmdlet = cmdlet;
+                _previousSubscriptionId = previousSubscriptionId;
+            }
+
+            public void Dispose()
+            {
+                if (_cmdlet == null || string.IsNullOrEmpty(_previousSubscriptionId))
+                {
+                    return;
+                }
+
+                _cmdlet.WriteVerbose($"Restoring the Azure context to subscription '{_previousSubscriptionId}'.");
+                _cmdlet.InvokeCommand.InvokeScript("param($Id) Set-AzContext -SubscriptionId $Id -ErrorAction Stop | Out-Null", _previousSubscriptionId);
+            }
         }
 
         // Runs Disconnect-AzAccount for the given username to drop that specific cached Az context
