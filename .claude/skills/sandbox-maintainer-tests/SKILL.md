@@ -19,7 +19,7 @@ A maintainer tool for this repository. It is not a consumer template and doesn't
 | `update` | Applies this checkout's cmdlets and pipeline templates to the existing sandbox | Azure, Entra and GitHub settings, labels, a pull request, which it merges, and deployments to `dev` and `stg` that the merge starts |
 | `verify` | Compares the sandbox repository, Azure and Entra with the configuration on the sandbox's `main` | No |
 | `status-labels` | Takes a test issue through its statuses and expects the `status:` label to follow | A test issue, branch and pull request, which it merges, and workflow runs in the sandbox |
-| `release-flow` | Takes a test change through CI, `stg`, the infra and workload release pull requests and `prd` | Merged pull requests, releases and deployments up to `prd` in the sandbox |
+| `release-flow` | Takes a test change through CI and on to `prd`: with the `release` strategy through `stg` and the release pull requests, with `github` through CI on `dev` and the CD that follows the merge | Merged pull requests, deployments and, with `release`, releases up to `prd` in the sandbox |
 | `prd-lock` | Tries to reach `prd` from a branch and an unmerged tag, expecting both to be blocked | A test branch, tag and workflow runs in the sandbox |
 | `clone` | Clones the sandbox next to this repository, or brings a clone of it up to date, and checks it is at the sandbox's `main` | The local folder `az-platform-kite-sandbox` only |
 | `e2e` | The end-to-end test in two runs: `clean-up` while the repository exists, otherwise `setup`, `verify`, `status-labels`, `release-flow`, `prd-lock` and `clone` | What those parts change; the first run **deletes** |
@@ -108,6 +108,8 @@ means. Say which parts didn't run. Don't report a part as passed when its checks
 - `setup` starts only when the repository doesn't exist and no `kitesbx` resource group or Entra group is left. It
   creates a public repository with a new `uniqueId`, which deletes the head branch of a merged pull request, and pushes
   the config set to `main` before creating anything in Azure or Entra, so `clean-up` can find what it created.
+- `setup` ends with the pipeline pull request: with `github` its merge deploys `prd`, with `release` it also merges the
+  release pull requests.
 - `setup` pushes that first commit to `main` directly, then protects `main` and merges its pipeline pull request and
   the first release pull requests.
 - `setup` uses the shipped templates, including the `platform` environments, whose identity has `Contributor` and
@@ -115,7 +117,7 @@ means. Say which parts didn't run. Don't report a part as passed when its checks
 - `setup` tests the cmdlets and templates of this checkout; its pipelines install a released module. Local clones of an
   earlier sandbox are stale afterwards.
 - `update` starts only without an active workflow run, an open or pending release and an `update/` branch, and only for
-  a configuration with the sandbox's `serviceShort` and the `release` branch strategy.
+  a configuration with the sandbox's `serviceShort` and the `release` branch strategy, so it refuses a `github` sandbox.
 - `update` runs this checkout's `Set-Platform` against the configuration on the sandbox's `main` and adds the status
   labels.
 - `update` merges what differs from the pipeline files `New-PlatformWorkflow` copies, including the sample code under
@@ -130,8 +132,11 @@ means. Say which parts didn't run. Don't report a part as passed when its checks
   `.github/sandbox-test/status-labels.txt`. Each run leaves a closed issue and a merged pull request behind.
 - `status-labels` needs the label workflow and the seven `status:` labels in the sandbox and doesn't install them. It
   doesn't cover the Duplicate status.
-- `release-flow` starts only when no release is open or pending, no CD or release run is active and the sandbox's
-  release-please configuration sets `always-update`. It merges its own pull request while that changes nothing but
+- With the `github` strategy `release-flow` starts only when no CD run is active. Its test pull request runs CI, which
+  deploys `dev`, and merging it must make the CD of infra and workload deploy `prd` and update the `prd` stacks. It
+  creates no releases or tags.
+- With the `release` strategy `release-flow` starts only when no release is open or pending, no CD or release run is
+  active and the sandbox's release-please configuration sets `always-update`. It merges its own pull request while that changes nothing but
   `iac/sandbox-test/release-flow.txt` and `src/sandbox-test/release-flow.txt`.
 - `release-flow` merges a release pull request only when GitHub Actions opened it during the run, it lists the test
   change and it changes nothing but the deliverable's `CHANGELOG.md` and `version.txt` and the release-please

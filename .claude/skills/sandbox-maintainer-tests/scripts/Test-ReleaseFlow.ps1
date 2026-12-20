@@ -21,17 +21,19 @@ $script:DeploymentTimeoutSeconds = 900
 function Get-ReleaseFlowProblem {
     param([object]$Context)
 
-    if ($Context.Global.sourceControl.branchStrategy -ne 'release') { "the branch strategy is not 'release'" }
+    $strategy = $Context.Global.sourceControl.branchStrategy
+    $isReleaseFlow = $strategy -eq 'release'
+    if (-not $isReleaseFlow -and $strategy -ne 'github') { "the branch strategy is '$strategy', not 'release' or 'github'" }
     if (-not $Context.Repository.allow_squash_merge) { 'squash merging is not allowed' }
-    if (-not (Invoke-SandboxApi -Path 'actions/permissions/workflow').can_approve_pull_request_reviews) {
+    if ($isReleaseFlow -and -not (Invoke-SandboxApi -Path 'actions/permissions/workflow').can_approve_pull_request_reviews) {
         'GitHub Actions may not create pull requests'
     }
 
     $deploying = @(
-        ".github/workflows/$script:ReleasePleaseWorkflow"
+        if ($isReleaseFlow) { ".github/workflows/$script:ReleasePleaseWorkflow" }
         foreach ($item in $script:ReleaseDeliverables) {
             ".github/workflows/$($item.Component)-cd.yml"
-            ".github/workflows/$($item.Component)-release.yml"
+            if ($isReleaseFlow) { ".github/workflows/$($item.Component)-release.yml" }
         }
     )
     $required = $deploying + @($script:ReleaseDeliverables | ForEach-Object { ".github/workflows/$($_.Component)-ci.yml" })
@@ -40,15 +42,17 @@ function Get-ReleaseFlowProblem {
     $missing = @($required | Where-Object { $_ -notin $active })
     if ($missing) { "no active workflow on main: $($missing -join ', ')" }
 
-    # Without it, merging the infra release leaves the workload release pull request in conflict
-    $configPath = '.github/release-please/config.json'
-    if ((Get-SandboxFile -Path $configPath).'always-update' -ne $true) { "$configPath on main doesn't set 'always-update'" }
+    if ($isReleaseFlow) {
+        # Without it, merging the infra release leaves the workload release pull request in conflict
+        $configPath = '.github/release-please/config.json'
+        if ((Get-SandboxFile -Path $configPath).'always-update' -ne $true) { "$configPath on main doesn't set 'always-update'" }
 
-    # Merging a release that was already waiting would take someone else's changes to prd
-    foreach ($pull in Get-ReleasePullRequest) { "release pull request #$($pull.number) is open" }
-    $label = [uri]::EscapeDataString('autorelease: pending')
-    $pending = @(Invoke-SandboxApi -Path "issues?state=all&labels=$label&per_page=100" | Where-Object { $_.number })
-    foreach ($item in $pending) { "#$($item.number) is labelled 'autorelease: pending'" }
+        # Merging a release that was already waiting would take someone else's changes to prd
+        foreach ($pull in Get-ReleasePullRequest) { "release pull request #$($pull.number) is open" }
+        $label = [uri]::EscapeDataString('autorelease: pending')
+        $pending = @(Invoke-SandboxApi -Path "issues?state=all&labels=$label&per_page=100" | Where-Object { $_.number })
+        foreach ($item in $pending) { "#$($item.number) is labelled 'autorelease: pending'" }
+    }
 
     $runs = @((Invoke-SandboxApi -Path 'actions/runs?per_page=100').workflow_runs)
     foreach ($run in $runs | Where-Object { $_.status -ne 'completed' -and $_.path -in $deploying }) {
@@ -228,6 +232,22 @@ function Test-ReleaseCommitFilter {
     Test-Condition -Condition (-not $started) -Check 'Release commits start no CD run' -Detail ($started -join ', ')
 }
 
+# Follows a change merged to main in GitHub Flow to prd: the CD run of every deliverable deploys it. The stacks are
+# those of prd before the merge
+function Test-ChangeDeployed {
+    param([string]$ChangeSha, [string[]]$StacksBefore, [object[]]$PrdPipeline)
+
+    foreach ($item in $script:ReleaseDeliverables) {
+        $component = $item.Component
+        if (-not (Test-CommitRun -Workflow "$component-cd.yml" -Sha $ChangeSha -Trigger 'push' -Check "CD of $component deploys prd")) { return }
+    }
+
+    $after = @(Get-PrdStackState -Pipeline $PrdPipeline)
+    $unchanged = @($after | Where-Object { $_ -in $StacksBefore -or $_ -like '*=not deployed' })
+    $updated = $after.Count -gt 0 -and $unchanged.Count -eq 0
+    Test-Condition -Condition $updated -Check 'prd deployment stacks are updated' -Detail ($after -join '; ')
+}
+
 # Follows a change merged to main from stg to prd: its CD runs, then the release pull request of every deliverable.
 # Stops at the first stage that fails. Release pull requests created before 'Since' aren't merged
 function Test-ChangeToProduction {
@@ -270,13 +290,15 @@ function Invoke-ReleaseFlowTest {
         return
     }
 
+    $isReleaseFlow = $Context.Global.sourceControl.branchStrategy -eq 'release'
     $stamp = [DateTime]::UtcNow.ToString('yyyyMMddHHmmss')
     $name = "test/release-flow-$stamp"
     # 'fix' makes release-please release a new patch version
-    $title = "fix: Test the release flow $stamp"
+    $title = if ($isReleaseFlow) { "fix: Test the release flow $stamp" } else { "fix: Test the deployment flow $stamp" }
 
     if ($DryRun) {
-        Add-Result -Status SKIP -Check 'release flow (dry run)' -Detail "the sandbox is ready. Would create branch $name and a pull request, merge it, merge the infra and workload release pull requests, which deploys prd, then delete the branch"
+        $plan = if ($isReleaseFlow) { 'merge the infra and workload release pull requests, which deploys prd' } else { 'wait for CD to deploy prd' }
+        Add-Result -Status SKIP -Check 'release flow (dry run)' -Detail "the sandbox is ready. Would create branch $name and a pull request, merge it, $plan, then delete the branch"
         return
     }
 
@@ -306,12 +328,17 @@ function Invoke-ReleaseFlowTest {
         }
         if (-not $passed) { return }
 
+        $stacksBefore = @(Get-PrdStackState -Pipeline $prdPipelines)
         $changeSha = Merge-SandboxPullRequest -Number $pullNumber -HeadSha $headSha -Title $title `
             -AllowedPath $script:ReleaseDeliverables.Marker -Check 'Test pull request is merged'
         if (-not $changeSha) { return }
 
-        # Release pull requests older than the test pull request aren't from this run
-        Test-ChangeToProduction -ChangeSha $changeSha -Since $pull.created_at -PrdPipeline $prdPipelines
+        if ($isReleaseFlow) {
+            # Release pull requests older than the test pull request aren't from this run
+            Test-ChangeToProduction -ChangeSha $changeSha -Since $pull.created_at -PrdPipeline $prdPipelines
+        } else {
+            Test-ChangeDeployed -ChangeSha $changeSha -StacksBefore $stacksBefore -PrdPipeline $prdPipelines
+        }
     } finally {
         if ($pullNumber) {
             Invoke-CheckGroup -Name "Close test pull request #$pullNumber" -Script {
@@ -326,7 +353,7 @@ function Invoke-ReleaseFlowTest {
                 Clear-TestRef -Ref "heads/$branch"
             }
             Invoke-CheckGroup -Name 'Open release pull requests' -Script {
-                foreach ($open in Get-ReleasePullRequest) {
+                foreach ($open in Get-ReleasePullRequest | Where-Object { $isReleaseFlow }) {
                     Add-Result -Status WARN -Check "Release pull request #$($open.number) is left open" -Detail $open.html_url
                 }
             }

@@ -370,12 +370,17 @@ function Test-SetupRelease {
     }
     if (-not $passed) { return }
 
+    $stacksBefore = @(Get-PrdStackState -Pipeline $PrdPipeline)
     $changeSha = Merge-SandboxPullRequest -Number $pull.number -HeadSha $headSha -Title $script:SetupTitle `
         -AllowedPath $File.path -Check 'Pipeline pull request is merged'
     if (-not $changeSha) { return }
     $null = Clear-SandboxRef -Ref "heads/$script:SetupBranch"
 
-    Test-ChangeToProduction -ChangeSha $changeSha -Since $pull.created_at -PrdPipeline $PrdPipeline
+    if ($script:SandboxBranchStrategy -eq 'release') {
+        Test-ChangeToProduction -ChangeSha $changeSha -Since $pull.created_at -PrdPipeline $PrdPipeline
+    } else {
+        Test-ChangeDeployed -ChangeSha $changeSha -StacksBefore $stacksBefore -PrdPipeline $PrdPipeline
+    }
 }
 
 function Invoke-SetupTest {
