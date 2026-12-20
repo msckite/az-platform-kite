@@ -94,7 +94,7 @@ Describe 'Set-PlatformResourceGroup' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-oldid.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
-        '{"templateVersion":"3.0.0","resourceGroups":[{"id":"dev","name":"rg-dev","location":"westeurope","subscriptionId":"22222222-2222-2222-2222-222222222222"}]}' | Set-Content -Path $platform
+        '{"templateVersion":"4.0.0","resourceGroups":[{"id":"dev","name":"rg-dev","location":"westeurope","subscriptionId":"22222222-2222-2222-2222-222222222222"}]}' | Set-Content -Path $platform
 
         { Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform } | Should -Throw '*non-empty "type"*'
     }
