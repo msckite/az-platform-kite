@@ -92,9 +92,15 @@ means. Say which parts didn't run. Don't report a part as passed when its checks
 ## Limits
 
 - The sandbox parts only accept repository `msckite/az-platform-kite-sandbox` and three subscriptions, each hard-coded
-  in `Common.ps1`: `platform`, `dev` and `prd`. The sandbox uses the `github` branch strategy, so it has no `stg`.
-- `setup` gives the `platform` and `platform-plan` identities their subscription roles on all three subscriptions, since
-  they provision `dev` and `prd` too. The signed-in account needs rights to assign roles on each of them.
+  in `Common.ps1`: `platform`, `dev` and `prd`.
+- `setup`, also within `e2e`, takes `-BranchStrategy github|release` (default `github`, which has no `stg`) and
+  `-Subscriptions multiple|single` (default `single`). With `multiple`, the `platform`, `dev` and `prd` resource groups
+  each live in the subscription of that name, and `stg` in the `dev` one. With `single`, all of them live in the `prd`
+  subscription. The other parts follow the configuration of the sandbox, so give both options only on the run that
+  runs `setup`: `-Part e2e -BranchStrategy release`.
+- With `multiple`, `setup` gives the `platform` and `platform-plan` identities their subscription roles on every
+  subscription, since they provision the other resource groups too. The signed-in account needs rights to assign roles
+  on each of them. With `single`, they have them on the one subscription.
 - `clean-up` and `verify` look in all three subscriptions. `clean-up` removes subscription roles at the scope they sit on.
 - `clean-up` deletes what carries `kitesbx` and the `uniqueId` of the configuration on the sandbox's `main`. It refuses
   a configuration with another repository, subscription, tenant or `serviceShort`. Other `kitesbx` resources, and all

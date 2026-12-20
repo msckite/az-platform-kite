@@ -43,6 +43,14 @@
     temporary folder. update also builds the module, previews Set-Platform and lists the files it would merge. e2e does
     the dry run of clean-up while the repository exists, and of setup without one.
 
+.PARAMETER BranchStrategy
+    For setup, also within e2e: the branch strategy of the new sandbox, github (default) or release. The other parts
+    follow the configuration of the sandbox.
+
+.PARAMETER Subscriptions
+    For setup, also within e2e: single (default) puts all resource groups in the prd subscription; multiple puts the
+    platform, dev and prd resource groups in a subscription each, and with release stg in the dev one.
+
 .PARAMETER KiteVersion
     For setup, also within e2e, and update: the released module version the sandbox's pipelines install, e.g. 4.0.0 or
     4.0.1-prev1. Defaults to the latest Kite release.
@@ -57,7 +65,13 @@ param(
 
     [switch]$DryRun,
 
-    [string]$KiteVersion
+    [string]$KiteVersion,
+
+    [ValidateSet('github', 'release')]
+    [string]$BranchStrategy = 'github',
+
+    [ValidateSet('multiple', 'single')]
+    [string]$Subscriptions = 'single'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -66,6 +80,8 @@ $PSNativeCommandUseErrorActionPreference = $false
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 . "$PSScriptRoot/Common.ps1"
+$script:SandboxBranchStrategy = $BranchStrategy
+$script:SandboxSubscriptionLayout = $Subscriptions
 . "$PSScriptRoot/Test-Local.ps1"
 . "$PSScriptRoot/Test-CleanUp.ps1"
 . "$PSScriptRoot/Test-Setup.ps1"

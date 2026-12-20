@@ -134,12 +134,15 @@ function Edit-SetupConfig {
     $resourceGroups | ConvertTo-Json -Depth 10 | Set-Content -Path $resourceGroupsPath -Encoding utf8NoBOM
 
     # The platform identities manage every subscription, so each gets the roles it has on the platform subscription on
-    # the dev and prd subscriptions too
+    # the other subscriptions too: one resource group type per other subscription, none with a single subscription
+    $platformSubscription = Get-SandboxSubscriptionId -ResourceGroupType 'platform'
+    $otherTypes = @($resourceGroups.resourceGroups | Where-Object { $_.subscriptionId -ne $platformSubscription } |
+            Group-Object -Property subscriptionId | ForEach-Object { $_.Group[0].type })
     $environmentsPath = Join-Path $ConfigFolder 'platform/environments.jsonc'
     $environments = Get-Content -Path $environmentsPath -Raw | ConvertFrom-Json
     foreach ($environment in $environments.environments | Where-Object { $_.environmentCode -eq 'platform' }) {
         foreach ($identity in $environment.pipelines.userAssignedIdentity) {
-            $onOthers = foreach ($groupType in 'dev', 'prd') {
+            $onOthers = foreach ($groupType in $otherTypes) {
                 $identity.roleAssignments | Where-Object { $_.scope -eq 'subscription' } |
                     ForEach-Object { [pscustomobject]@{ role = $_.role; resourceGroupType = $groupType; scope = 'subscription' } }
             }
