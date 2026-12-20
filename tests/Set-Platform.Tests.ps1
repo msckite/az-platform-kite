@@ -11,6 +11,13 @@ Describe 'Set-Platform' {
         Import-Module $modulePath -Force
 
         # Shadows the real Az.Accounts cmdlet so the cmdlet's sign-in check passes without a real Azure login
+        # Every subscription the config names is visible to the fake sign-in
+        function Get-AzSubscription {
+            [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '', Justification = 'Mirrors the real cmdlet signature.')]
+            param($SubscriptionId, $TenantId)
+            [PSCustomObject]@{ Id = $SubscriptionId }
+        }
+
         function Get-AzContext {
             [PSCustomObject]@{
                 Account      = [PSCustomObject]@{ Id = 'tester@example.com' }
@@ -33,7 +40,6 @@ Describe 'Set-Platform' {
 {
   "templateVersion": "2.0.0",
   "tenantId": "11111111-1111-1111-1111-111111111111",
-  "subscriptionId": "22222222-2222-2222-2222-222222222222",
   "uniqueId": "testid",
   "serviceShort": "tst",
   "displayName": "Test Service",
@@ -62,7 +68,7 @@ Describe 'Set-Platform' {
             @"
 {
   "templateVersion": "2.0.0",
-  "resourceGroups": [{ "id": "dev", "name": "$ResourceGroupName", "location": "`${location}" }]
+  "resourceGroups": [{ "id": "dev", "name": "$ResourceGroupName", "location": "`${location}", "subscriptionId": "22222222-2222-2222-2222-222222222222" }]
 }
 "@ | Set-Content -Path (Join-Path $platform 'resource-groups.jsonc')
 
@@ -74,7 +80,7 @@ Describe 'Set-Platform' {
       "displayName": "$SecurityGroupDisplayName",
       "mailNickname": "sg-`${uniqueId}`${serviceShort}-devs",
       "description": "Developers",
-      "roleAssignments": [{ "role": "Contributor", "resourceGroupId": "dev" }]
+      "roleAssignments": [{ "role": "Contributor", "resourceGroupId": "dev" }, { "role": "Reader", "resourceGroupId": "dev", "scope": "subscription" }]
     }
   ]
 }
@@ -178,12 +184,6 @@ Describe 'Set-Platform' {
             { Set-Platform -GlobalConfigPath $configSet.GlobalConfigPath -PlatformConfigFolder $configSet.PlatformConfigFolder } | Should -Throw '*Not signed in to Azure*'
         }
 
-        It 'throws when the active Azure subscription differs from global config' {
-            $configSet = Initialize-TestConfigSet -Name 'subscription-mismatch' `
-                -GlobalConfig ($script:ValidGlobalConfig -replace '"subscriptionId": "[^"]+"', '"subscriptionId": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"')
-
-            { Set-Platform -GlobalConfigPath $configSet.GlobalConfigPath -PlatformConfigFolder $configSet.PlatformConfigFolder } | Should -Throw '*active Azure subscription*does not match*'
-        }
 
         It 'throws when the GitHub repository cannot be read' {
             $configSet = Initialize-TestConfigSet -Name 'repository-missing' `
@@ -219,6 +219,13 @@ Describe 'Set-Platform' {
             $securityGroup.Action | Should -Be 'WouldCreate'
             $securityGroup.RoleAssignments[0].Scope | Should -Be $script:ExpectedResourceId
             $securityGroup.RoleAssignments[0].Action | Should -Be 'WouldAdd'
+        }
+
+        It 'scopes a subscription role to the subscription of its resource group' {
+            $securityGroup = $script:Run.Result.SecurityGroups | Select-Object -First 1
+            $role = $securityGroup.RoleAssignments | Where-Object { $_.Role -eq 'Reader' }
+
+            $role.Scope | Should -Be "/subscriptions/$script:SubscriptionId"
         }
 
         It 'plans the identity in the planned resource group' {

@@ -19,9 +19,10 @@ namespace MSCKite.Azure.Platform.Internal.Platform
     {
         internal string Role { get; set; }
 
-        // Exactly one of ResourceGroupId or Scope is set; Scope is "subscription" for a subscription-wide role assignment
+        // The resource group the role applies to
         internal string ResourceGroupId { get; set; }
 
+        // "subscription" widens the role from the resource group to the subscription that resource group lives in; null or empty keeps it on the resource group
         internal string Scope { get; set; }
     }
 }

@@ -15,6 +15,9 @@ namespace MSCKite.Azure.Platform.Internal.Azure
 
         internal string ResourceId { get; set; }
 
+        // Subscription the resource group lives in; set by the platform code, not by Get-AzResourceGroup
+        internal string SubscriptionId { get; set; }
+
         internal Dictionary<string, string> Tags { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
     }
 

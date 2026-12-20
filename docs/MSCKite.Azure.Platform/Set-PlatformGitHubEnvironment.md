@@ -59,8 +59,9 @@ branch policies on private repositories need a GitHub plan that supports them.
 This cmdlet supports `-WhatIf`/`-Confirm` and requires the `Az.Resources` and
 `Az.ManagedServiceIdentity` modules, signed in via `Connect-AzAccount`, and the GitHub CLI (`gh`)
 signed in with permission to manage environments, secrets, and variables on the target repository.
-The active Az context tenant and subscription must match the `tenantId` and `subscriptionId` in
-global-config.jsonc before processing begins.
+The active Az context tenant must match the `tenantId` in global-config.jsonc, and the signed-in
+account must have access to the subscription of every resource group. `${subscriptionId}` in an
+environment's secrets and variables is the `subscriptionId` of the environment's resource group.
 By default, each environment's result is emitted once processing finishes; under
 `-WhatIf`, `Action` reports actions that would happen instead of applying a mutation. Pass `-AsHashtable` to
 collect every result and get a single summary object instead.

@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://raw.githubusercontent.com/msckite/az-platform-kite/refs/heads/main/schemas/resource-groups.schema.json",
-  "schemaVersion": "2.0.0",
+  "schemaVersion": "3.0.0",
   "title": "Resource Groups Config Schema",
   "description": "Phase 1 configuration: the Azure resource groups to create first, ahead of any security group, environment, identity, or GitHub environment resources.",
   "type": "object",
@@ -17,7 +17,7 @@
     },
     "templateVersion": {
       "description": "Version of the template contract.",
-      "const": "2.0.0"
+      "const": "3.0.0"
     },
     "resourceGroups": {
       "description": "Azure resource groups to create. Each represents a stage in the deployment (e.g. dev, stg, prd).",
@@ -35,7 +35,8 @@
       "required": [
         "id",
         "name",
-        "location"
+        "location",
+        "subscriptionId"
       ],
       "properties": {
         "id": {
@@ -50,6 +51,11 @@
         },
         "location": {
           "description": "Azure location name for the resource group.",
+          "type": "string",
+          "minLength": 1
+        },
+        "subscriptionId": {
+          "description": "The Azure subscription the resource group lives in, and therefore the subscription of every identity, role assignment and GitHub environment secret that refers to it. Accepts a GUID or a placeholder token. Use the same subscription on every resource group to run Kite in a single subscription.",
           "type": "string",
           "minLength": 1
         },

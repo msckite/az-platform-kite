@@ -84,7 +84,7 @@ namespace MSCKite.Azure.Platform.Commands.Platform
                 return;
             }
 
-            if (!AzureContextHelper.TryGetConfiguredContext(this, globalConfig, out var azureContext, out var azureMessage))
+            if (!AzureContextHelper.TryGetConfiguredContext(this, globalConfig, resourceGroupConfigs, out var azureContext, out var azureMessage))
             {
                 ThrowTerminatingError(new ErrorRecord(
                     new InvalidOperationException(azureMessage),
@@ -128,7 +128,8 @@ namespace MSCKite.Azure.Platform.Commands.Platform
                 {
                     Name = resourceGroup.Name,
                     Location = resourceGroup.Location,
-                    ResourceId = resourceGroup.ResourceId
+                    ResourceId = resourceGroup.ResourceId,
+                    SubscriptionId = resourceGroup.SubscriptionId
                 };
             }
 

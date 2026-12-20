@@ -35,7 +35,6 @@ namespace MSCKite.Azure.Platform.Internal.Platform
                 var config = new GlobalConfig
                 {
                     TenantId = GetString(root, "tenantId"),
-                    SubscriptionId = GetString(root, "subscriptionId"),
                     UniqueId = GetString(root, "uniqueId"),
                     ServiceShort = GetString(root, "serviceShort"),
                     DisplayName = GetString(root, "displayName"),
@@ -99,7 +98,8 @@ namespace MSCKite.Azure.Platform.Internal.Platform
                     {
                         Id = id,
                         Name = GetString(element, "name"),
-                        Location = GetString(element, "location")
+                        Location = GetString(element, "location"),
+                        SubscriptionId = GetString(element, "subscriptionId")
                     };
 
                     if (string.IsNullOrWhiteSpace(resourceGroup.Name))
@@ -110,6 +110,11 @@ namespace MSCKite.Azure.Platform.Internal.Platform
                     if (string.IsNullOrWhiteSpace(resourceGroup.Location))
                     {
                         throw new InvalidOperationException($"Resource group '{id}' must have a non-empty \"location\".");
+                    }
+
+                    if (string.IsNullOrWhiteSpace(resourceGroup.SubscriptionId))
+                    {
+                        throw new InvalidOperationException($"Resource group '{id}' must have a non-empty \"subscriptionId\".");
                     }
 
                     if (element.TryGetProperty("tags", out var tagsElement) && tagsElement.ValueKind == JsonValueKind.Object)
@@ -422,7 +427,6 @@ namespace MSCKite.Azure.Platform.Internal.Platform
         private static void ValidateGlobalConfig(GlobalConfig config)
         {
             RequireGlobalConfigValue(config.TenantId, "tenantId");
-            RequireGlobalConfigValue(config.SubscriptionId, "subscriptionId");
             RequireGlobalConfigValue(config.UniqueId, "uniqueId");
             RequireGlobalConfigValue(config.ServiceShort, "serviceShort");
             RequireGlobalConfigValue(config.DisplayName, "displayName");
@@ -600,21 +604,18 @@ namespace MSCKite.Azure.Platform.Internal.Platform
             return identity;
         }
 
-        // A role assignment targets either a phase-1 resource group id, or the subscription scope; exactly one must be set
+        // A role assignment names the phase-1 resource group it applies to; "scope": "subscription" widens it to the subscription that resource group lives in
         private static (string ResourceGroupId, string Scope) ParseRoleAssignmentScope(JsonElement roleElement, string context)
         {
             var resourceGroupId = GetString(roleElement, "resourceGroupId");
             var scope = GetString(roleElement, "scope");
 
-            var hasResourceGroupId = !string.IsNullOrWhiteSpace(resourceGroupId);
-            var hasScope = !string.IsNullOrWhiteSpace(scope);
-
-            if (hasResourceGroupId == hasScope)
+            if (string.IsNullOrWhiteSpace(resourceGroupId))
             {
-                throw new InvalidOperationException($"{context} has a role assignment that must set exactly one of \"resourceGroupId\" or \"scope\".");
+                throw new InvalidOperationException($"{context} has a role assignment without a \"resourceGroupId\"; every role assignment names the resource group it applies to, or whose subscription it applies to with \"scope\": \"subscription\".");
             }
 
-            if (hasScope && !string.Equals(scope, PlatformResourceGroupResolver.SubscriptionScope, StringComparison.Ordinal))
+            if (!string.IsNullOrWhiteSpace(scope) && !string.Equals(scope, PlatformResourceGroupResolver.SubscriptionScope, StringComparison.Ordinal))
             {
                 throw new InvalidOperationException($"{context} has a role assignment with unsupported \"scope\" value '{scope}'; only 'subscription' is supported.");
             }

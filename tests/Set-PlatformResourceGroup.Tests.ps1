@@ -12,6 +12,13 @@ Describe 'Set-PlatformResourceGroup' {
 
         # Shadows the real Az.Accounts cmdlet so the cmdlet's sign-in check passes without a real Azure login;
         # the underlying Az.Resources cmdlets still run for real and no-op gracefully when unauthenticated
+        # Every subscription the config names is visible to the fake sign-in
+        function Get-AzSubscription {
+            [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '', Justification = 'Mirrors the real cmdlet signature.')]
+            param($SubscriptionId, $TenantId)
+            [PSCustomObject]@{ Id = $SubscriptionId }
+        }
+
         function Get-AzContext {
             [PSCustomObject]@{
                 Account      = [PSCustomObject]@{ Id = 'tester@example.com' }
@@ -26,7 +33,6 @@ Describe 'Set-PlatformResourceGroup' {
 {
   "templateVersion": "1.0.0",
   "tenantId": "11111111-1111-1111-1111-111111111111",
-  "subscriptionId": "22222222-2222-2222-2222-222222222222",
   "uniqueId": "testid",
   "serviceShort": "tst",
   "displayName": "Test Service",
@@ -75,8 +81,8 @@ Describe 'Set-PlatformResourceGroup' {
 {
   "templateVersion": "1.0.0",
   "resourceGroups": [
-    { "id": "dev", "name": "rg-dev", "location": "westeurope" },
-    { "id": "dev", "name": "rg-dev2", "location": "westeurope" }
+    { "id": "dev", "name": "rg-dev", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" },
+    { "id": "dev", "name": "rg-dev2", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }
   ]
 }
 '@ | Set-Content -Path $platform
@@ -97,7 +103,7 @@ Describe 'Set-PlatformResourceGroup' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-badplaceholder.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
-        '{"templateVersion":"1.0.0","resourceGroups":[{"id":"dev","name":"rg-${bogus}","location":"westeurope"}]}' | Set-Content -Path $platform
+        '{"templateVersion":"1.0.0","resourceGroups":[{"id":"dev","name":"rg-${bogus}","location":"westeurope","subscriptionId":"22222222-2222-2222-2222-222222222222"}]}' | Set-Content -Path $platform
 
         { Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -ErrorAction Stop } | Should -Throw '*Unresolved placeholder*bogus*'
     }
@@ -110,7 +116,7 @@ Describe 'Set-PlatformResourceGroup' {
 {
   "templateVersion": "1.0.0",
   "resourceGroups": [
-    { "id": "dev", "name": "rg-${uniqueId}${serviceShort}-dev", "location": "westeurope", "tags": { "owner": "${bogus}" } }
+    { "id": "dev", "name": "rg-${uniqueId}${serviceShort}-dev", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222", "tags": { "owner": "${bogus}" } }
   ]
 }
 '@ | Set-Content -Path $platform
@@ -122,7 +128,7 @@ Describe 'Set-PlatformResourceGroup' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-whatif.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
-        '{"templateVersion":"1.0.0","resourceGroups":[{"id":"dev","name":"rg-${uniqueId}${serviceShort}-dev","location":"${location}","tags":{"service":"${serviceShort}"}}]}' | Set-Content -Path $platform
+        '{"templateVersion":"1.0.0","resourceGroups":[{"id":"dev","name":"rg-${uniqueId}${serviceShort}-dev","location":"${location}","subscriptionId":"22222222-2222-2222-2222-222222222222","tags":{"service":"${serviceShort}"}}]}' | Set-Content -Path $platform
 
         { Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -WhatIf } | Should -Not -Throw
     }
@@ -134,7 +140,7 @@ Describe 'Set-PlatformResourceGroup' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-notsignedin.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
-        '{"templateVersion":"1.0.0","resourceGroups":[{"id":"dev","name":"rg-dev","location":"westeurope"}]}' | Set-Content -Path $platform
+        '{"templateVersion":"1.0.0","resourceGroups":[{"id":"dev","name":"rg-dev","location":"westeurope","subscriptionId":"22222222-2222-2222-2222-222222222222"}]}' | Set-Content -Path $platform
 
         { Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform } | Should -Throw '*Not signed in to Azure*'
     }
@@ -157,12 +163,4 @@ Describe 'Set-PlatformResourceGroup' {
         { Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform } | Should -Throw '*active Azure tenant*does not match*'
     }
 
-    It 'throws when the active Azure subscription differs from global config' {
-        $global = Join-Path $TestDrive 'global-subscription-mismatch.jsonc'
-        $platform = Join-Path $TestDrive 'platform.jsonc'
-        ($script:ValidGlobalConfig -replace '"subscriptionId": "[^"]+"', '"subscriptionId": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"') | Set-Content -Path $global
-        '{"templateVersion":"1.0.0","resourceGroups":[]}' | Set-Content -Path $platform
-
-        { Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform } | Should -Throw '*active Azure subscription*does not match*'
-    }
 }

@@ -40,9 +40,12 @@ subscription, where nothing exists yet: a resource group that would be created g
 have, and `${clientId}` of an identity that would be created resolves to `(known after apply)`.
 
 Before any phase runs, the cmdlet loads all four config files, checks that the active Az context
-matches the `tenantId` and `subscriptionId` in global-config.jsonc, and reads the repository named
-by `sourceControl` from GitHub. A missing file, a wrong Azure context or a missing GitHub sign-in
-therefore stops the run before anything is changed.
+is in the `tenantId` of global-config.jsonc and that the signed-in account has access to the
+`subscriptionId` of every resource group, and reads the repository named by `sourceControl` from
+GitHub. A missing file, a wrong Azure tenant, an inaccessible subscription or a missing GitHub
+sign-in therefore stops the run before anything is changed. Each resource group names its own
+subscription, so one run can span several; the cmdlet switches the active Az context to a
+subscription while it works there, then back.
 
 When a phase reports errors, the phases that depend on it don't run: errors in phase 1 (resource
 groups) or phase 3 (environment identities) stop the run with a warning. Phases 3 and 4 don't need

@@ -35,15 +35,23 @@ namespace MSCKite.Azure.Platform.Internal.Platform.Phases
                     continue;
                 }
 
+                // "${subscriptionId}" is the subscription of the environment's resource group
+                placeholders["subscriptionId"] = resourceGroup.SubscriptionId;
+
                 foreach (var pipeline in config.Pipelines)
                 {
-                    var actionResult = SyncIdentityAndCredential(cmdlet, config, pipeline.Purpose, pipeline.UserAssignedIdentity, pipeline.GitHubEnvironment, resourceGroup, placeholders, githubRepository);
+                    PlatformEnvironmentIdentityActionResult actionResult;
+                    using (AzureContextHelper.UseSubscription(cmdlet, resourceGroup.SubscriptionId))
+                    {
+                        actionResult = SyncIdentityAndCredential(cmdlet, config, pipeline.Purpose, pipeline.UserAssignedIdentity, pipeline.GitHubEnvironment, resourceGroup, placeholders, githubRepository);
+                    }
+
                     if (actionResult == null)
                     {
                         continue;
                     }
 
-                    SyncRoleAssignments(cmdlet, actionResult, pipeline.UserAssignedIdentity, resourceGroupsById, globalConfig.SubscriptionId, placeholders);
+                    SyncRoleAssignments(cmdlet, actionResult, pipeline.UserAssignedIdentity, resourceGroupsById, placeholders);
                     items.Add(actionResult);
                 }
             }
@@ -248,12 +256,11 @@ namespace MSCKite.Azure.Platform.Internal.Platform.Phases
             PlatformEnvironmentIdentityActionResult actionResult,
             PlatformUserAssignedIdentityConfig identityConfig,
             Dictionary<string, AzureResourceGroupInfo> resourceGroupsById,
-            string subscriptionId,
             Dictionary<string, string> placeholders)
         {
             foreach (var roleAssignment in identityConfig.RoleAssignments)
             {
-                if (!PlatformResourceGroupResolver.TryResolveRoleAssignmentScope(roleAssignment, resourceGroupsById, subscriptionId, out var scope))
+                if (!PlatformResourceGroupResolver.TryResolveRoleAssignmentScope(roleAssignment, resourceGroupsById, out var scope))
                 {
                     // Missing scope was already reported by PlatformResourceGroupResolver
                     continue;

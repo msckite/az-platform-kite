@@ -39,13 +39,16 @@ resolved against the resource groups created in phase 1 and any role the group d
 hold is assigned; existing role assignments outside this list are never removed.
 
 Every `resourceGroupId` referenced by a role assignment must already exist, so
-`Set-PlatformResourceGroup` must be run first. A role assignment can instead set `scope` to
-`subscription` to assign at the subscription scope rather than a single resource group.
+`Set-PlatformResourceGroup` must be run first. A role assignment can also set `scope` to
+`subscription` to assign on the subscription that its resource group lives in, rather than on the
+resource group itself.
 
 This cmdlet supports `-WhatIf`/`-Confirm` and requires the `Az.Resources` module, signed in via
 `Connect-AzAccount` with permission to manage Microsoft Entra security groups and assign RBAC
-roles. The active Az context tenant and subscription must match the `tenantId` and `subscriptionId`
-in global-config.jsonc before processing begins.
+roles. The active Az context tenant must match the `tenantId` in global-config.jsonc, and the
+signed-in account must have access to the subscription of every resource group; the cmdlet
+switches the active Az context to the subscription of a role assignment's scope while it assigns
+the role, then switches back.
 
 By default, each security group's result is emitted once processing finishes; under
 `-WhatIf`, `Action` reports actions that would happen instead of applying a mutation. Pass

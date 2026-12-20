@@ -12,6 +12,13 @@ Describe 'Set-PlatformGitHubEnvironment' {
 
         # Shadows the real Az.Accounts cmdlet so the cmdlet's sign-in check passes without a real Azure login;
         # the underlying Az.Resources cmdlets still run for real and no-op gracefully when unauthenticated
+        # Every subscription the config names is visible to the fake sign-in
+        function Get-AzSubscription {
+            [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '', Justification = 'Mirrors the real cmdlet signature.')]
+            param($SubscriptionId, $TenantId)
+            [PSCustomObject]@{ Id = $SubscriptionId }
+        }
+
         function Get-AzContext {
             [PSCustomObject]@{
                 Account      = [PSCustomObject]@{ Id = 'tester@example.com' }
@@ -25,7 +32,6 @@ Describe 'Set-PlatformGitHubEnvironment' {
 {
   "templateVersion": "1.0.0",
   "tenantId": "11111111-1111-1111-1111-111111111111",
-  "subscriptionId": "22222222-2222-2222-2222-222222222222",
   "uniqueId": "testid",
   "serviceShort": "tst",
   "displayName": "Test Service",
@@ -40,7 +46,6 @@ Describe 'Set-PlatformGitHubEnvironment' {
 {
   "templateVersion": "1.0.0",
   "tenantId": "11111111-1111-1111-1111-111111111111",
-  "subscriptionId": "22222222-2222-2222-2222-222222222222",
   "uniqueId": "testid",
   "serviceShort": "tst",
   "displayName": "Test Service",
@@ -171,7 +176,7 @@ Describe 'Set-PlatformGitHubEnvironment' {
 {
   "templateVersion": "1.0.0",
   "resourceGroups": [
-    { "id": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope" }
+    { "id": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }
   ],
   "environments": [
     {
@@ -223,7 +228,7 @@ Describe 'Set-PlatformGitHubEnvironment' {
   "templateVersion": "2.0.0",
   "defaults": { "githubEnvironment": { "protectionRules": { "deploymentBranchPolicy": {} } } },
   "resourceGroups": [
-    { "id": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope" }
+    { "id": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }
   ],
   "environments": [
     {
@@ -250,14 +255,6 @@ Describe 'Set-PlatformGitHubEnvironment' {
         { Set-PlatformGitHubEnvironment -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -EnvironmentsConfigPath $platform } | Should -Throw '*active Azure tenant*does not match*'
     }
 
-    It 'throws when the active Azure subscription differs from global config' {
-        $global = Join-Path $TestDrive 'global-subscription-mismatch.jsonc'
-        $platform = Join-Path $TestDrive 'platform.jsonc'
-        ($script:ValidGlobalConfig -replace '"subscriptionId": "[^"]+"', '"subscriptionId": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"') | Set-Content -Path $global
-        '{"templateVersion":"1.0.0","resourceGroups":[],"environments":[]}' | Set-Content -Path $platform
-
-        { Set-PlatformGitHubEnvironment -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -EnvironmentsConfigPath $platform } | Should -Throw '*active Azure subscription*does not match*'
-    }
 
     It 'reports both pipelines when an environment declares an infra and a workload pipeline' {
         $global = Join-Path $TestDrive 'global.jsonc'
@@ -266,7 +263,7 @@ Describe 'Set-PlatformGitHubEnvironment' {
         @"
 {
   "templateVersion": "2.0.0",
-  "resourceGroups": [{ "id": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope" }],
+  "resourceGroups": [{ "id": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }],
   "environments": [
     {
       "environmentCode": "dev",
@@ -392,7 +389,7 @@ Describe 'Set-PlatformGitHubEnvironment' {
 {
   "templateVersion": "1.1.0",
   "resourceGroups": [
-    { "id": "prd", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope" }
+    { "id": "prd", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }
   ],
   "environments": [
     {

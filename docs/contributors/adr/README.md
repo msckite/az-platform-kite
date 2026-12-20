@@ -19,3 +19,4 @@ area, and add a new one when you make a decision others would otherwise revisit.
 | [0005](./0005-split-platform-config-by-phase.md) | Split platform-config.jsonc into per-phase files with defaults and pipelines | Accepted |
 | [0006](./0006-set-platform-hands-phase-results-in-memory.md) | Set-Platform hands phase results over in memory | Accepted |
 | [0007](./0007-production-deploys-from-main-only.md) | Production deploys from main only | Accepted |
+| [0008](./0008-subscription-per-resource-group.md) | A resource group declares its own subscription | Accepted |

@@ -72,7 +72,7 @@ namespace MSCKite.Azure.Platform.Commands.Platform
 
             WriteVerbose($"Found {environmentConfigs.Count} environment(s) in the config.");
 
-            if (!AzureContextHelper.TryGetConfiguredContext(this, globalConfig, out var azureContext, out var azureMessage))
+            if (!AzureContextHelper.TryGetConfiguredContext(this, globalConfig, resourceGroupConfigs, out var azureContext, out var azureMessage))
             {
                 ThrowTerminatingError(new ErrorRecord(
                     new InvalidOperationException(azureMessage),
@@ -98,7 +98,7 @@ namespace MSCKite.Azure.Platform.Commands.Platform
 
             // Resolve every resourceGroupId referenced anywhere in this config up front, so a missing phase-1 resource group fails fast with a clear message
             var resourceGroupsById = PlatformResourceGroupResolver.Resolve(
-                this, resourceGroupConfigs, globalConfig.ToPlaceholderMap(), "PlatformEnvironmentIdentityResourceGroupMissing");
+                this, globalConfig, resourceGroupConfigs, "PlatformEnvironmentIdentityResourceGroupMissing");
 
             var items = EnvironmentIdentityPhase.Run(this, globalConfig, environmentConfigs, resourceGroupsById, githubRepository);
 

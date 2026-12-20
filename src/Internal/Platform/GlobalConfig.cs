@@ -7,8 +7,6 @@ namespace MSCKite.Azure.Platform.Internal.Platform
     {
         internal string TenantId { get; set; }
 
-        internal string SubscriptionId { get; set; }
-
         internal string UniqueId { get; set; }
 
         internal string ServiceShort { get; set; }
@@ -27,7 +25,6 @@ namespace MSCKite.Azure.Platform.Internal.Platform
             var map = new Dictionary<string, string>
             {
                 ["tenantId"] = TenantId,
-                ["subscriptionId"] = SubscriptionId,
                 ["uniqueId"] = UniqueId,
                 ["serviceShort"] = ServiceShort,
                 ["displayName"] = DisplayName,

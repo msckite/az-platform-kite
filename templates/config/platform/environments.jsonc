@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/msckite/az-platform-kite/refs/heads/main/schemas/environments.schema.json",
-  "templateVersion": "2.0.0",
+  "templateVersion": "3.0.0",
   // Applied to every environment that does not set the value itself; a value on an environment always wins.
   // Credential settings and protection rules are filled in field by field; secrets and variables are merged by name.
   "defaults": {
@@ -37,7 +37,8 @@
   "environments": [
     {
       // The bootstrap environment: platform-ci.yml/platform-cd.yml sign in as this identity to run all four
-      // phases. Its role assignments are scoped to the whole subscription (not a single resource group).
+      // phases. Its role assignments are scoped to the whole subscription (not a single resource group): with "scope": "subscription" they
+      // apply to the subscription that the role assignment's resourceGroupId lives in.
       "displayName": "Platform",
       "environmentCode": "platform",
       "description": "Bootstrap environment whose identity runs the platform provisioning pipeline",
@@ -53,10 +54,12 @@
             "roleAssignments": [
               {
                 "role": "Contributor",
+                "resourceGroupId": "platform",
                 "scope": "subscription"
               },
               {
                 "role": "User Access Administrator", // Needed to assign RBAC roles to the security groups and identities provisioned by phases 2 and 3
+                "resourceGroupId": "platform",
                 "scope": "subscription"
               }
             ]
@@ -93,6 +96,7 @@
             "roleAssignments": [
               {
                 "role": "Reader", // Reads resource groups, identities, federated credentials, and role assignments across the subscription
+                "resourceGroupId": "platform",
                 "scope": "subscription"
               }
             ]

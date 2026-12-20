@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://raw.githubusercontent.com/msckite/az-platform-kite/refs/heads/main/schemas/security-groups.schema.json",
-  "schemaVersion": "2.0.0",
+  "schemaVersion": "3.0.0",
   "title": "Security Groups Config Schema",
   "description": "Phase 2 configuration: the Microsoft Entra security groups to create, with the RBAC roles they receive against the resource groups declared in resource-groups.jsonc.",
   "type": "object",
@@ -17,7 +17,7 @@
     },
     "templateVersion": {
       "description": "Version of the template contract.",
-      "const": "2.0.0"
+      "const": "3.0.0"
     },
     "securityGroups": {
       "description": "Microsoft Entra security groups to create once the resource groups exist. Created as phase 2, ahead of any per-environment identity or GitHub environment resources.",
@@ -65,19 +65,8 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "role"
-      ],
-      "oneOf": [
-        {
-          "required": [
-            "resourceGroupId"
-          ]
-        },
-        {
-          "required": [
-            "scope"
-          ]
-        }
+        "role",
+        "resourceGroupId"
       ],
       "properties": {
         "role": {
@@ -86,12 +75,12 @@
           "minLength": 1
         },
         "resourceGroupId": {
-          "description": "Id of the resource group (from resource-groups.jsonc) this role is scoped to. The command resolves this to the resource group's full Azure resource ID, which allows cross-environment role assignments without duplicating naming logic. Mutually exclusive with 'scope'.",
+          "description": "Id of the resource group (from resource-groups.jsonc) this role applies to. The command resolves this to the resource group's full Azure resource ID, which allows cross-environment role assignments without duplicating naming logic.",
           "type": "string",
           "minLength": 1
         },
         "scope": {
-          "description": "Set to 'subscription' to assign this role at the subscription scope instead of a single resource group. Mutually exclusive with 'resourceGroupId'.",
+          "description": "Set to 'subscription' to assign this role on the subscription that the resource group 'resourceGroupId' lives in, instead of on the resource group itself.",
           "type": "string",
           "enum": [
             "subscription"

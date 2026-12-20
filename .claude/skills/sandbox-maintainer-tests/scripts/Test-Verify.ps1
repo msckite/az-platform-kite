@@ -88,7 +88,7 @@ function Test-SandboxAzure {
     param([object]$Context)
 
     $global = $Context.Global
-    $subscriptionScope = "/subscriptions/$($global.subscriptionId)"
+    $subscriptionScope = "/subscriptions/$((Get-AzContext).Subscription.Id)"
     $resourceGroups = @{}
 
     foreach ($config in $Context.ResourceGroups) {

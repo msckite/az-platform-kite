@@ -125,7 +125,6 @@ function Edit-SetupConfig {
     $global.'$schema' = $global.'$schema' -replace 'refs/(tags/[^/]+|heads/main)/', "refs/tags/v$($Target.KiteVersion)/"
     $global.kiteVersion = $Target.KiteVersion
     $global.tenantId = $Target.TenantId
-    $global.subscriptionId = $Target.SubscriptionId
     $global.uniqueId = $UniqueId
     $global.serviceShort = $script:SandboxServiceShort
     $global.displayName = $script:SandboxDisplayName
@@ -133,6 +132,11 @@ function Edit-SetupConfig {
     $global.sourceControl.repository = $name
     $global.sourceControl.branchStrategy = 'release'
     $global | ConvertTo-Json -Depth 5 | Set-Content -Path $path -Encoding utf8NoBOM
+
+    # The sandbox lives in one subscription, so every resource group names it
+    $resourceGroupsPath = Join-Path $ConfigFolder 'platform/resource-groups.jsonc'
+    (Get-Content -Path $resourceGroupsPath -Raw).Replace('"subscriptionId": ""', "`"subscriptionId`": `"$($Target.SubscriptionId)`"") |
+        Set-Content -Path $resourceGroupsPath -Encoding utf8NoBOM -NoNewline
 
     return $global
 }

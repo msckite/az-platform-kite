@@ -70,7 +70,7 @@ namespace MSCKite.Azure.Platform.Commands.Platform
 
             WriteVerbose($"Found {securityGroupConfigs.Count} security group(s) in the config.");
 
-            if (!AzureContextHelper.TryGetConfiguredContext(this, globalConfig, out var azureContext, out var azureMessage))
+            if (!AzureContextHelper.TryGetConfiguredContext(this, globalConfig, resourceGroupConfigs, out var azureContext, out var azureMessage))
             {
                 ThrowTerminatingError(new ErrorRecord(
                     new InvalidOperationException(azureMessage),
@@ -82,7 +82,7 @@ namespace MSCKite.Azure.Platform.Commands.Platform
 
             // Resolve every resourceGroupId referenced anywhere in this config up front, so a missing phase-1 resource group fails fast with a clear message
             var resourceGroupsById = PlatformResourceGroupResolver.Resolve(
-                this, resourceGroupConfigs, globalConfig.ToPlaceholderMap(), "PlatformSecurityGroupResourceGroupMissing");
+                this, globalConfig, resourceGroupConfigs, "PlatformSecurityGroupResourceGroupMissing");
 
             var items = SecurityGroupPhase.Run(this, globalConfig, securityGroupConfigs, resourceGroupsById);
 

@@ -41,15 +41,18 @@ immutable subject claim format), and finally assigns any role from `roleAssignme
 identity doesn't already hold; existing role assignments outside this list are never removed.
 
 Every `resourceGroupId` referenced by a role assignment must already exist, so
-`Set-PlatformResourceGroup` must be run first. A role assignment can instead set `scope` to
-`subscription` to assign at the subscription scope rather than a single resource group. Reading
+`Set-PlatformResourceGroup` must be run first. A role assignment can also set `scope` to
+`subscription` to assign on the subscription that its resource group lives in, rather than on the
+resource group itself. Reading
 the live repository requires the GitHub CLI (`gh`) to be installed and signed in.
 
 This cmdlet supports `-WhatIf`/`-Confirm` and requires the `Az.Resources` and
 `Az.ManagedServiceIdentity` modules, signed in via `Connect-AzAccount` with permission to create
 managed identities, federated credentials, and RBAC role assignments. The active Az context
-tenant and subscription must match the `tenantId` and `subscriptionId` in global-config.jsonc
-before processing begins.
+tenant must match the `tenantId` in global-config.jsonc, and the signed-in account must have access
+to the subscription of every resource group. An environment's identity is created in the
+subscription of its resource group; the cmdlet switches the active Az context there while it works,
+then switches back.
 
 Each environment declares its identities in a `pipelines` array. An entry has a `purpose`, a
 `userAssignedIdentity` and the `githubEnvironment` that receives its client id, so an environment
