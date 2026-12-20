@@ -8,7 +8,7 @@
 
 The platform is deployed in four phases, one cmdlet each: resource groups, security groups,
 environment identities and GitHub environments. The later phases need what the earlier ones
-created: the resource group ids for role scopes, and the client id of each identity for the
+created: the resource group types for role scopes, and the client id of each identity for the
 `${clientId}` secrets. Each cmdlet reads those back from Azure, because it can run on its own and
 in its own GitHub Actions job.
 
