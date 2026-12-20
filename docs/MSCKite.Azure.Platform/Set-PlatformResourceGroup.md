@@ -36,9 +36,11 @@ group's location cannot be changed after creation, so a configured location that
 matches the live resource group only produces a warning.
 
 This cmdlet supports `-WhatIf`/`-Confirm` and requires the `Az.Resources` module, signed in via
-`Connect-AzAccount` with permission to create and tag resource groups in the target subscription.
-The active Az context tenant and subscription must match the `tenantId` and `subscriptionId` in
-global-config.jsonc before processing begins.
+`Connect-AzAccount` with permission to create and tag resource groups in the target subscriptions.
+The active Az context tenant must match the `tenantId` in global-config.jsonc, and the signed-in
+account must have access to the `subscriptionId` of every resource group, which may differ per
+resource group. The cmdlet switches the active Az context to a resource group's subscription while
+it works on that resource group, then switches back.
 By default, each resource group's result is emitted once processing finishes; under `-WhatIf`,
 `Action` reports `WouldCreate` or `WouldUpdate` instead of applying a mutation. Pass
 `-AsHashtable` to collect every result and get a single summary object instead.
@@ -191,8 +193,8 @@ You can pipe the global config path or platform config path to this cmdlet by pr
 
 ### MSCKite.Azure.Platform.Models.PlatformResourceGroupActionResult
 
-Emitted once processing finishes (the default). Has the Id, Name, Location, ResourceId, Tags, and
-Action of the resource group. Actions are `Created`, `Updated`, or `Unchanged`; `-WhatIf` returns
+Emitted once processing finishes (the default). Has the Id, Name, Location, SubscriptionId,
+ResourceId, Tags, and Action of the resource group. Actions are `Created`, `Updated`, or `Unchanged`; `-WhatIf` returns
 `WouldCreate` or `WouldUpdate` instead of applying a mutation. For `WouldCreate`, ResourceId is the
 id the resource group will get once it is created.
 
@@ -205,8 +207,8 @@ objects collected during the run.
 ## NOTES
 
 This cmdlet requires the `Az.Resources` module and an active Azure sign-in
-(`Connect-AzAccount`) with permission to create and tag resource groups in the target
-subscription.
+(`Connect-AzAccount`) with permission to create and tag resource groups in their
+subscriptions.
 
 ## RELATED LINKS
 
