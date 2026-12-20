@@ -9,7 +9,7 @@
 function Get-EndToEndPlan {
     param([bool]$RepositoryExists, [switch]$DryRun)
 
-    $tests = 'verify', 'status-labels', 'release-flow', 'prd-lock'
+    $tests = 'verify', 'status-labels', 'release-flow', 'prd-lock', 'clone'
 
     if ($RepositoryExists) {
         return [pscustomobject]@{

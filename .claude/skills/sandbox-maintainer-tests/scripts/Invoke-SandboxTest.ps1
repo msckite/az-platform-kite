@@ -22,20 +22,22 @@
                 prd, merging the pull requests on the way. Leaves new releases and deployments behind. Not part of all.
     - prd-lock  Tries to reach prd from a branch and from an unmerged tag in the sandbox, expects both to be blocked,
                 and deletes the test branch and tag.
+    - clone     Clones the sandbox into the folder next to this repository, or brings a clone of it up to date, and
+                checks that it is at the sandbox's main. Not part of all.
 
     e2e is the end-to-end test in two runs, since deleting the repository is a manual step. While the repository
-    exists it runs clean-up. Without one it runs setup, verify, status-labels, release-flow and prd-lock, and stops
-    after the first part that fails.
+    exists it runs clean-up. Without one it runs setup, verify, status-labels, release-flow, prd-lock and clone, and
+    stops after the first part that fails.
 
     Exit code 0 means no check failed, 1 means at least one failed, 2 means the run could not start.
 
 .PARAMETER Part
-    One or more of local, clean-up, setup, update, verify, status-labels, release-flow, prd-lock, or all (the
-    default). Separate several with commas. 'all' is every part except clean-up, setup, update and release-flow, which
-    only run when named. e2e chooses its own parts and is named alone.
+    One or more of local, clean-up, setup, update, verify, status-labels, release-flow, prd-lock, clone, or all (the
+    default). Separate several with commas. 'all' is every part except clean-up, setup, update, release-flow and
+    clone, which only run when named. e2e chooses its own parts and is named alone.
 
 .PARAMETER DryRun
-    For clean-up, setup, update, status-labels, release-flow and prd-lock: check the preconditions and report what would
+    For clean-up, setup, update, status-labels, release-flow, prd-lock and clone: check the preconditions and report what would
     be created, changed or deleted, without changing anything in GitHub, Azure or Entra. setup also builds the module,
     creates the config set locally, previews Set-Platform while a repository exists and copies the pipelines to a
     temporary folder. update also builds the module, previews Set-Platform and lists the files it would merge. e2e does
@@ -72,13 +74,15 @@ $PSNativeCommandUseErrorActionPreference = $false
 . "$PSScriptRoot/Test-StatusLabels.ps1"
 . "$PSScriptRoot/Test-ReleaseFlow.ps1"
 . "$PSScriptRoot/Test-PrdLock.ps1"
+. "$PSScriptRoot/Test-Clone.ps1"
 . "$PSScriptRoot/Test-EndToEnd.ps1"
 
 # 'pwsh -File' passes 'local,verify' as one string. The order here is the run order: prd-lock leaves a failed
 # release run behind, so it comes after verify and release-flow.
-$allParts = 'local', 'clean-up', 'setup', 'update', 'verify', 'status-labels', 'release-flow', 'prd-lock'
-# These delete, create or change the sandbox, or release and deploy for real, so 'all' leaves them out
-$namedOnlyParts = @('clean-up', 'setup', 'update', 'release-flow')
+$allParts = 'local', 'clean-up', 'setup', 'update', 'verify', 'status-labels', 'release-flow', 'prd-lock', 'clone'
+# These delete, create or change the sandbox, or release and deploy for real, or write the local clone, so 'all' leaves
+# them out
+$namedOnlyParts = @('clean-up', 'setup', 'update', 'release-flow', 'clone')
 $requested = @($Part -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 $unknown = @($requested | Where-Object { $_ -notin $allParts -and $_ -notin 'all', 'e2e' })
 if ($unknown) {
@@ -132,7 +136,7 @@ foreach ($name in $selected) {
     if ($name -in 'clean-up', 'setup') {
         Invoke-CheckGroup -Name $name -Script {
             if ($name -eq 'clean-up') {
-                Invoke-CleanUpTest -DryRun:$runDryRun
+                Invoke-CleanUpTest -RepositoryRoot $repositoryRoot -DryRun:$runDryRun
             } else {
                 Invoke-SetupTest -RepositoryRoot $repositoryRoot -KiteVersion $runKiteVersion -DryRun:$runDryRun
             }
@@ -162,6 +166,7 @@ foreach ($name in $selected) {
             'status-labels' { Invoke-StatusLabelTest -Context $context -RepositoryRoot $repositoryRoot -DryRun:$runDryRun }
             'release-flow' { Invoke-ReleaseFlowTest -Context $context -DryRun:$runDryRun }
             'prd-lock' { Invoke-PrdLockTest -Context $context -DryRun:$runDryRun }
+            'clone' { Invoke-CloneTest -RepositoryRoot $repositoryRoot -DryRun:$runDryRun }
         }
     }
     # Later parts read the configuration the update left on main
