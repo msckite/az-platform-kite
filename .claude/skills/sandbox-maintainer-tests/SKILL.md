@@ -1,7 +1,7 @@
 ---
 name: sandbox-maintainer-tests
 description: Run Azure Platform Kite's maintainer tests unattended - local build checks, removal, creation and update of the sandbox, read-only verification of the sandbox, the status label test, the Release Flow test, the prd lock test and the end-to-end test.
-argument-hint: "[local] [clean-up] [setup] [update] [verify] [status-labels] [release-flow] [prd-lock] [all] [e2e]"
+argument-hint: "[local] [clean-up] [setup] [update] [verify] [status-labels] [release-flow] [prd-lock] [clone] [all] [e2e]"
 disable-model-invocation: true
 ---
 
@@ -21,27 +21,29 @@ A maintainer tool for this repository. It is not a consumer template and doesn't
 | `status-labels` | Takes a test issue through its statuses and expects the `status:` label to follow | A test issue, branch and pull request, which it merges, and workflow runs in the sandbox |
 | `release-flow` | Takes a test change through CI, `stg`, the infra and workload release pull requests and `prd` | Merged pull requests, releases and deployments up to `prd` in the sandbox |
 | `prd-lock` | Tries to reach `prd` from a branch and an unmerged tag, expecting both to be blocked | A test branch, tag and workflow runs in the sandbox |
-| `e2e` | The end-to-end test in two runs: `clean-up` while the repository exists, otherwise `setup`, `verify`, `status-labels`, `release-flow` and `prd-lock` | What those parts change; the first run **deletes** |
+| `clone` | Clones the sandbox next to this repository, or brings a clone of it up to date, and checks it is at the sandbox's `main` | The local folder `az-platform-kite-sandbox` only |
+| `e2e` | The end-to-end test in two runs: `clean-up` while the repository exists, otherwise `setup`, `verify`, `status-labels`, `release-flow`, `prd-lock` and `clone` | What those parts change; the first run **deletes** |
 
 ## Run
 
 Requested parts: `$ARGUMENTS`. Without any, run `all`. Join several parts with commas. `all` is every part except
 `clean-up`, which deletes the sandbox's resources, `setup`, which creates the sandbox, `update`, which changes it, and
-`release-flow`, which releases to `prd`: run those only when they're named. Naming `clean-up` or `e2e` is the approval
-to delete; it asks nothing more. Name `e2e` alone. Use the Bash tool, from the repository root, and keep exactly this
-form without pipes or extra commands, so the permission rule for it applies:
+`release-flow`, which releases to `prd`, and `clone`, which writes the local clone: run those only when they're
+named. Naming `clean-up` or `e2e` is the approval to delete; it asks nothing more. Name `e2e` alone. Use the Bash
+tool, from the repository root, and keep exactly this form without pipes or extra commands, so the permission rule for
+it applies:
 
 ```bash
 pwsh -NoProfile -File .claude/skills/sandbox-maintainer-tests/scripts/Invoke-SandboxTest.ps1 -Part local,verify
 ```
 
-A run with `local`, `clean-up`, `setup`, `update`, `status-labels`, `release-flow`, `prd-lock` or `e2e` can take
+A run with `local`, `clean-up`, `setup`, `update`, `status-labels`, `release-flow`, `prd-lock`, `clone` or `e2e` can take
 longer than the default command timeout, so run it in the background. Run it once; don't repeat a part to get a
 different result. Running `e2e` again after the repository was deleted isn't a repeat: it's the test's second run,
 which starts when the maintainer asks for it.
 
-Add `-DryRun` only when asked: `clean-up`, `setup`, `update`, `status-labels`, `release-flow` and `prd-lock` then
-check their preconditions and change nothing in GitHub, Azure or Entra. `clean-up` also lists everything it would
+Add `-DryRun` only when asked: `clean-up`, `setup`, `update`, `status-labels`, `release-flow`, `prd-lock` and `clone`
+then check their preconditions and change nothing in GitHub, Azure, Entra or the local clone. `clean-up` also lists everything it would
 delete. `setup` also builds the module, creates the config set locally, previews `Set-Platform` while a repository
 exists and copies the pipelines to a temporary folder. `update` also builds the module, previews `Set-Platform` and
 lists the files it would merge. `e2e` does the dry run of `clean-up` while the repository exists, and of `setup`
@@ -141,4 +143,8 @@ means. Say which parts didn't run. Don't report a part as passed when its checks
   passing one.
 - The second run of `e2e` starts no part after a failed one. Before each part after `setup` it waits up to ten minutes
   for the sandbox's workflow runs to finish.
+- `clone` clones into the folder `az-platform-kite-sandbox` next to this repository when it doesn't exist or is empty,
+  which `clean-up` leaves it as. A clone of the sandbox without changes of its own is fast-forwarded to `main`. Any
+  other content makes it fail and nothing is written. In `e2e` it runs last, so the clone holds what the other parts
+  left on `main`.
 - `e2e` doesn't include `local` or `update`.
