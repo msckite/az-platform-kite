@@ -41,8 +41,8 @@ $stepWarnings = @()
 $result = switch ($Step) {
     'Initialize' {
         $configTemplates = Join-Path $TemplateFolder 'config'
-        # Keeps the platform entries; the sandbox has the platform environments but no platform workflows
-        $config = New-PlatformConfigStructure -InputFolder $configTemplates -OutputFolder ./config -PlatformWorkflow -ErrorAction Stop
+        # The sandbox uses Release Flow, so it keeps the stg entries, and it has the platform environments but no platform workflows
+        $config = New-PlatformConfigStructure -InputFolder $configTemplates -OutputFolder ./config -BranchStrategy release -PlatformWorkflow -ErrorAction Stop
         @{ UniqueId = New-RandomUniqueId; Config = $config }
     }
     'Platform' {
