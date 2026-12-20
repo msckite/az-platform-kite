@@ -55,7 +55,7 @@ Release Flow, preview `stg`. In a private repository, branch policies need a pai
 ## Names you will see
 
 The suffix (`-infra`, `-workload`) is only part of the GitHub environment name and the sign-in
-rule that goes with it. Everywhere else the environment keeps its short code: resource group ids,
+rule that goes with it. Everywhere else the environment keeps its short code: resource group types,
 Azure resource names and the `ENV_CODE` variable that the infra workflows read are still just `dev`,
 `stg` and `prd`.
 

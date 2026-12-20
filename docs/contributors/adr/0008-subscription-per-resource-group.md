@@ -25,10 +25,10 @@ elsewhere.
 - `subscriptionId` leaves `global-config.jsonc`. Every resource group in `resource-groups.jsonc` has
   a required `subscriptionId`, a GUID or a `${placeholder}`. A repository that uses one subscription
   puts the same value on every resource group.
-- Everything that refers to a resource group by `resourceGroupId` follows its subscription: the
+- Everything that refers to a resource group by `resourceGroupType` follows its subscription: the
   environment's identities and federated credentials, role assignments on the resource group, and
   `${subscriptionId}` in the GitHub environment secrets and variables of that environment.
-- A role assignment always names a `resourceGroupId`. `"scope": "subscription"` widens it to the
+- A role assignment always names a `resourceGroupType`. `"scope": "subscription"` widens it to the
   subscription that resource group lives in, so a subscription-wide role never repeats a GUID.
 - A command checks the tenant of the active Az context, and that the signed-in account can see every
   subscription the resource groups declare, before it changes anything. The active subscription

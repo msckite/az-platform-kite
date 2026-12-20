@@ -4,7 +4,7 @@ external help file: MSCKite.Azure.Platform.dll-Help.xml
 HelpUri: ''
 Locale: en-NL
 Module Name: MSCKite.Azure.Platform
-ms.date: 10/16/2026
+ms.date: 12/20/2026
 PlatyPS schema version: 2024-05-01
 title: Set-PlatformResourceGroup
 ---
@@ -134,7 +134,9 @@ HelpMessage: ''
 
 ### -ResourceGroupsConfigPath
 
-Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `resourceGroupId` references.
+Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `resourceGroupType` references.
+Defaults to `config/platform/resource-groups.jsonc`.
+Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `resourceGroupType` references.
 Defaults to `config/platform/resource-groups.jsonc`.
 
 ```yaml
@@ -193,7 +195,7 @@ You can pipe the global config path or platform config path to this cmdlet by pr
 
 ### MSCKite.Azure.Platform.Models.PlatformResourceGroupActionResult
 
-Emitted once processing finishes (the default). Has the Id, Name, Location, SubscriptionId,
+Emitted once processing finishes (the default). Has the Type, Name, Location, SubscriptionId,
 ResourceId, Tags, and Action of the resource group. Actions are `Created`, `Updated`, or `Unchanged`; `-WhatIf` returns
 `WouldCreate` or `WouldUpdate` instead of applying a mutation. For `WouldCreate`, ResourceId is the
 id the resource group will get once it is created.
