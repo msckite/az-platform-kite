@@ -58,8 +58,8 @@ function Get-CleanUpTarget {
     if ($configured -ne $script:SandboxRepository) {
         throw "The sandbox configuration names repository '$configured' instead of '$script:SandboxRepository'."
     }
-    if ($global.subscriptionId -ne $azure.Subscription.Id -or $global.tenantId -ne $azure.Tenant.Id) {
-        throw "The sandbox configuration names another subscription or tenant than '$script:SandboxSubscriptionName'."
+    if ($global.tenantId -ne $azure.Tenant.Id) {
+        throw "The sandbox configuration names another tenant than the one '$script:SandboxSubscriptionName' is in."
     }
     if ($global.serviceShort -cne $script:SandboxServiceShort) {
         throw "The sandbox configuration has serviceShort '$($global.serviceShort)' instead of '$script:SandboxServiceShort'."

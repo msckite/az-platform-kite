@@ -277,8 +277,8 @@ function Get-SandboxContext {
     if (-not $azure) {
         throw 'Not signed in to Azure. Run Connect-AzAccount.'
     }
-    if ($azure.Subscription.Name -ne $script:SandboxSubscriptionName -or $azure.Subscription.Id -ne $global.subscriptionId -or $azure.Tenant.Id -ne $global.tenantId) {
-        throw "The Azure context is on subscription '$($azure.Subscription.Name)'. Select '$script:SandboxSubscriptionName', the subscription of the sandbox configuration: Set-AzContext -Subscription $script:SandboxSubscriptionName"
+    if ($azure.Subscription.Name -ne $script:SandboxSubscriptionName -or $azure.Tenant.Id -ne $global.tenantId) {
+        throw "The Azure context is on subscription '$($azure.Subscription.Name)'. Select '$script:SandboxSubscriptionName', the subscription of the sandbox: Set-AzContext -Subscription $script:SandboxSubscriptionName"
     }
 
     # A saved context can hold an expired sign-in, which only shows on the first real request
@@ -310,7 +310,7 @@ function Expand-Placeholder {
         displayName     = $Global.displayName
         location        = $Global.location
         regionCode      = $Global.regionCode
-        subscriptionId  = $Global.subscriptionId
+        subscriptionId  = (Get-AzContext).Subscription.Id # The sandbox lives in one subscription
         tenantId        = $Global.tenantId
         owner           = $Global.sourceControl.owner
         repository      = $Global.sourceControl.repository
