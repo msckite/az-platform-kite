@@ -6,7 +6,7 @@ using MSCKite.Azure.Platform.Internal.Azure;
 
 namespace MSCKite.Azure.Platform.Internal.Platform
 {
-    // Resolves resourceGroupId references against Azure; shared by every phase that assigns roles or provisions resources into a resource group
+    // Resolves resourceGroupType references against Azure; shared by every phase that assigns roles or provisions resources into a resource group
     internal static class PlatformResourceGroupResolver
     {
         // Value of a roleAssignment's "scope" property that widens the role from its resource group to that resource group's subscription
@@ -27,10 +27,10 @@ namespace MSCKite.Azure.Platform.Internal.Platform
         // Returns false when the resource group was not resolved by Resolve() above, which already reported it
         internal static bool TryResolveRoleAssignmentScope(
             PlatformRoleAssignmentConfig roleAssignment,
-            Dictionary<string, AzureResourceGroupInfo> resourceGroupsById,
+            Dictionary<string, AzureResourceGroupInfo> resourceGroupsByType,
             out string scope)
         {
-            if (!resourceGroupsById.TryGetValue(roleAssignment.ResourceGroupId, out var resourceGroup))
+            if (!resourceGroupsByType.TryGetValue(roleAssignment.ResourceGroupType, out var resourceGroup))
             {
                 scope = null;
                 return false;
@@ -50,7 +50,7 @@ namespace MSCKite.Azure.Platform.Internal.Platform
             string errorId)
         {
             var placeholders = globalConfig.ToPlaceholderMap();
-            var resourceGroupsById = new Dictionary<string, AzureResourceGroupInfo>(StringComparer.Ordinal);
+            var resourceGroupsByType = new Dictionary<string, AzureResourceGroupInfo>(StringComparer.Ordinal);
 
             foreach (var config in configs)
             {
@@ -63,7 +63,7 @@ namespace MSCKite.Azure.Platform.Internal.Platform
                 }
                 catch (InvalidOperationException ex)
                 {
-                    cmdlet.WriteError(new ErrorRecord(ex, errorId, ErrorCategory.InvalidData, config.Id));
+                    cmdlet.WriteError(new ErrorRecord(ex, errorId, ErrorCategory.InvalidData, config.Type));
                     continue;
                 }
 
@@ -76,17 +76,17 @@ namespace MSCKite.Azure.Platform.Internal.Platform
                 if (resourceGroup == null)
                 {
                     cmdlet.WriteError(new ErrorRecord(
-                        new InvalidOperationException($"Resource group '{name}' (id '{config.Id}') does not exist. Run Set-PlatformResourceGroup first."),
-                        errorId, ErrorCategory.ObjectNotFound, config.Id));
+                        new InvalidOperationException($"Resource group '{name}' (type '{config.Type}') does not exist. Run Set-PlatformResourceGroup first."),
+                        errorId, ErrorCategory.ObjectNotFound, config.Type));
                     continue;
                 }
 
                 resourceGroup.SubscriptionId = subscriptionId;
-                cmdlet.WriteVerbose($"Resolved resource group id '{config.Id}' to '{name}' (scope '{resourceGroup.ResourceId}').");
-                resourceGroupsById[config.Id] = resourceGroup;
+                cmdlet.WriteVerbose($"Resolved resource group type '{config.Type}' to '{name}' (scope '{resourceGroup.ResourceId}').");
+                resourceGroupsByType[config.Type] = resourceGroup;
             }
 
-            return resourceGroupsById;
+            return resourceGroupsByType;
         }
     }
 }

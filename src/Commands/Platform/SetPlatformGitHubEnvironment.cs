@@ -91,11 +91,11 @@ namespace MSCKite.Azure.Platform.Commands.Platform
                 return;
             }
 
-            // Resolve every resourceGroupId referenced anywhere in this config up front, so a missing phase-1 resource group fails fast with a clear message
-            var resourceGroupsById = PlatformResourceGroupResolver.Resolve(
+            // Resolve every resourceGroupType referenced anywhere in this config up front, so a missing phase-1 resource group fails fast with a clear message
+            var resourceGroupsByType = PlatformResourceGroupResolver.Resolve(
                 this, globalConfig, resourceGroupConfigs, "PlatformGitHubEnvironmentResourceGroupMissing");
 
-            var items = GitHubEnvironmentPhase.Run(this, globalConfig, environmentConfigs, resourceGroupsById);
+            var items = GitHubEnvironmentPhase.Run(this, globalConfig, environmentConfigs, resourceGroupsByType);
 
             if (AsHashtable.IsPresent)
             {

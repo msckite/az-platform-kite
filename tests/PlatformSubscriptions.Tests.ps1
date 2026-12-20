@@ -90,16 +90,16 @@ Describe 'Platform resource groups in several subscriptions' {
 {
   "templateVersion": "3.0.0",
   "resourceGroups": [
-    { "id": "dev", "name": "rg-dev", "location": "westeurope", "subscriptionId": "$script:Primary" },
-    { "id": "prd", "name": "rg-prd", "location": "westeurope", "subscriptionId": "$script:Secondary" }
+    { "type": "dev", "name": "rg-dev", "location": "westeurope", "subscriptionId": "$script:Primary" },
+    { "type": "prd", "name": "rg-prd", "location": "westeurope", "subscriptionId": "$script:Secondary" }
   ]
 }
 "@ | Set-Content -Path $platform
 
         $result = Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform
 
-        $dev = $result | Where-Object { $_.Id -eq 'dev' }
-        $prd = $result | Where-Object { $_.Id -eq 'prd' }
+        $dev = $result | Where-Object { $_.Type -eq 'dev' }
+        $prd = $result | Where-Object { $_.Type -eq 'prd' }
         $dev.SubscriptionId | Should -Be $script:Primary
         $dev.ResourceId | Should -Be "/subscriptions/$script:Primary/resourceGroups/rg-dev"
         $prd.SubscriptionId | Should -Be $script:Secondary
@@ -115,7 +115,7 @@ Describe 'Platform resource groups in several subscriptions' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'resource-groups-whatif.jsonc'
         $script:GlobalConfig | Set-Content -Path $global
-        "{`"templateVersion`":`"3.0.0`",`"resourceGroups`":[{`"id`":`"prd`",`"name`":`"rg-prd`",`"location`":`"westeurope`",`"subscriptionId`":`"$script:Secondary`"}]}" | Set-Content -Path $platform
+        "{`"templateVersion`":`"3.0.0`",`"resourceGroups`":[{`"type`":`"prd`",`"name`":`"rg-prd`",`"location`":`"westeurope`",`"subscriptionId`":`"$script:Secondary`"}]}" | Set-Content -Path $platform
 
         $result = Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -WhatIf
 
@@ -129,7 +129,7 @@ Describe 'Platform resource groups in several subscriptions' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'resource-groups-single.jsonc'
         $script:GlobalConfig | Set-Content -Path $global
-        "{`"templateVersion`":`"3.0.0`",`"resourceGroups`":[{`"id`":`"dev`",`"name`":`"rg-dev`",`"location`":`"westeurope`",`"subscriptionId`":`"$script:Primary`"},{`"id`":`"stg`",`"name`":`"rg-stg`",`"location`":`"westeurope`",`"subscriptionId`":`"$script:Primary`"}]}" | Set-Content -Path $platform
+        "{`"templateVersion`":`"3.0.0`",`"resourceGroups`":[{`"type`":`"dev`",`"name`":`"rg-dev`",`"location`":`"westeurope`",`"subscriptionId`":`"$script:Primary`"},{`"type`":`"stg`",`"name`":`"rg-stg`",`"location`":`"westeurope`",`"subscriptionId`":`"$script:Primary`"}]}" | Set-Content -Path $platform
 
         Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform | Out-Null
 
@@ -140,7 +140,7 @@ Describe 'Platform resource groups in several subscriptions' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'resource-groups-other.jsonc'
         $script:GlobalConfig | Set-Content -Path $global
-        "{`"templateVersion`":`"3.0.0`",`"resourceGroups`":[{`"id`":`"prd`",`"name`":`"rg-prd`",`"location`":`"westeurope`",`"subscriptionId`":`"$script:Secondary`"}]}" | Set-Content -Path $platform
+        "{`"templateVersion`":`"3.0.0`",`"resourceGroups`":[{`"type`":`"prd`",`"name`":`"rg-prd`",`"location`":`"westeurope`",`"subscriptionId`":`"$script:Secondary`"}]}" | Set-Content -Path $platform
 
         Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform | Out-Null
 
@@ -152,7 +152,7 @@ Describe 'Platform resource groups in several subscriptions' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'resource-groups-nosubscription.jsonc'
         $script:GlobalConfig | Set-Content -Path $global
-        '{"templateVersion":"3.0.0","resourceGroups":[{"id":"dev","name":"rg-dev","location":"westeurope"}]}' | Set-Content -Path $platform
+        '{"templateVersion":"3.0.0","resourceGroups":[{"type":"dev","name":"rg-dev","location":"westeurope"}]}' | Set-Content -Path $platform
 
         { Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform } | Should -Throw '*Resource group ''dev'' must have a non-empty "subscriptionId"*'
     }
@@ -161,7 +161,7 @@ Describe 'Platform resource groups in several subscriptions' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'resource-groups-denied.jsonc'
         $script:GlobalConfig | Set-Content -Path $global
-        "{`"templateVersion`":`"3.0.0`",`"resourceGroups`":[{`"id`":`"dev`",`"name`":`"rg-dev`",`"location`":`"westeurope`",`"subscriptionId`":`"$script:Primary`"},{`"id`":`"prd`",`"name`":`"rg-prd`",`"location`":`"westeurope`",`"subscriptionId`":`"99999999-9999-9999-9999-999999999999`"}]}" | Set-Content -Path $platform
+        "{`"templateVersion`":`"3.0.0`",`"resourceGroups`":[{`"type`":`"dev`",`"name`":`"rg-dev`",`"location`":`"westeurope`",`"subscriptionId`":`"$script:Primary`"},{`"type`":`"prd`",`"name`":`"rg-prd`",`"location`":`"westeurope`",`"subscriptionId`":`"99999999-9999-9999-9999-999999999999`"}]}" | Set-Content -Path $platform
 
         { Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform } | Should -Throw '*99999999-9999-9999-9999-999999999999*cannot access*'
         $script:KiteTestResourceGroups.Count | Should -Be 0
@@ -171,17 +171,17 @@ Describe 'Platform resource groups in several subscriptions' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'resource-groups-badsubscription.jsonc'
         $script:GlobalConfig | Set-Content -Path $global
-        '{"templateVersion":"3.0.0","resourceGroups":[{"id":"dev","name":"rg-dev","location":"westeurope","subscriptionId":"${bogus}"}]}' | Set-Content -Path $platform
+        '{"templateVersion":"3.0.0","resourceGroups":[{"type":"dev","name":"rg-dev","location":"westeurope","subscriptionId":"${bogus}"}]}' | Set-Content -Path $platform
 
         { Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform } | Should -Throw '*Unresolved placeholder*bogus*'
     }
 
-    It 'rejects the removed subscriptionId on a role assignment by requiring a resourceGroupId' {
+    It 'rejects the removed subscriptionId on a role assignment by requiring a resourceGroupType' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'security-groups-noresourcegroup.jsonc'
         $script:GlobalConfig | Set-Content -Path $global
         '{"templateVersion":"3.0.0","resourceGroups":[],"securityGroups":[{"displayName":"Devs","mailNickname":"sg-devs","roleAssignments":[{"role":"Contributor","scope":"subscription","subscriptionId":"33333333-3333-3333-3333-333333333333"}]}]}' | Set-Content -Path $platform
 
-        { Set-PlatformSecurityGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -SecurityGroupsConfigPath $platform } | Should -Throw '*role assignment without a "resourceGroupId"*'
+        { Set-PlatformSecurityGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -SecurityGroupsConfigPath $platform } | Should -Throw '*role assignment without a "resourceGroupType"*'
     }
 }

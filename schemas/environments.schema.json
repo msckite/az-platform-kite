@@ -77,7 +77,7 @@
       "required": [
         "displayName",
         "environmentCode",
-        "resourceGroupId",
+        "resourceGroupType",
         "pipelines"
       ],
       "properties": {
@@ -99,8 +99,8 @@
           "description": "Optional description of the environment.",
           "type": "string"
         },
-        "resourceGroupId": {
-          "description": "Id of the resource group (from resource-groups.jsonc) this environment deploys into.",
+        "resourceGroupType": {
+          "description": "Type of the resource group (the \"type\" of an entry in resource-groups.jsonc) this environment deploys into.",
           "type": "string",
           "minLength": 1
         },
@@ -212,7 +212,7 @@
       "additionalProperties": false,
       "required": [
         "role",
-        "resourceGroupId"
+        "resourceGroupType"
       ],
       "properties": {
         "role": {
@@ -220,13 +220,13 @@
           "type": "string",
           "minLength": 1
         },
-        "resourceGroupId": {
-          "description": "Id of the resource group (from resource-groups.jsonc) this role applies to. The command resolves this to the resource group's full Azure resource ID, which allows cross-environment role assignments without duplicating naming logic.",
+        "resourceGroupType": {
+          "description": "Type of the resource group (the \"type\" of an entry in resource-groups.jsonc) this role applies to. The command resolves this to the resource group's full Azure resource ID, which allows cross-environment role assignments without duplicating naming logic.",
           "type": "string",
           "minLength": 1
         },
         "scope": {
-          "description": "Set to 'subscription' to assign this role on the subscription that the resource group 'resourceGroupId' lives in, instead of on the resource group itself.",
+          "description": "Set to 'subscription' to assign this role on the subscription that the resource group 'resourceGroupType' lives in, instead of on the resource group itself.",
           "type": "string",
           "enum": [
             "subscription"

@@ -33,16 +33,16 @@
     }
   },
   // Phase 3: Entra federated user-assigned identity, Phase 4: GitHub environment (both per-environment).
-  // Each environment's resourceGroupId, and each roleAssignment's resourceGroupId, must match an id in resource-groups.jsonc.
+  // Each environment's resourceGroupType, and each roleAssignment's resourceGroupType, must match a type in resource-groups.jsonc.
   "environments": [
     {
       // The bootstrap environment: platform-ci.yml/platform-cd.yml sign in as this identity to run all four
       // phases. Its role assignments are scoped to the whole subscription (not a single resource group): with "scope": "subscription" they
-      // apply to the subscription that the role assignment's resourceGroupId lives in.
+      // apply to the subscription that the role assignment's resourceGroupType lives in.
       "displayName": "Platform",
       "environmentCode": "platform",
       "description": "Bootstrap environment whose identity runs the platform provisioning pipeline",
-      "resourceGroupId": "platform",
+      "resourceGroupType": "platform",
       "pipelines": [
         {
           "purpose": "provision",
@@ -54,12 +54,12 @@
             "roleAssignments": [
               {
                 "role": "Contributor",
-                "resourceGroupId": "platform",
+                "resourceGroupType": "platform",
                 "scope": "subscription"
               },
               {
                 "role": "User Access Administrator", // Needed to assign RBAC roles to the security groups and identities provisioned by phases 2 and 3
-                "resourceGroupId": "platform",
+                "resourceGroupType": "platform",
                 "scope": "subscription"
               }
             ]
@@ -84,7 +84,7 @@
       "displayName": "Platform (plan)",
       "environmentCode": "platform",
       "description": "Read-only environment whose identity previews the platform provisioning pipeline",
-      "resourceGroupId": "platform",
+      "resourceGroupType": "platform",
       "pipelines": [
         {
           "purpose": "plan",
@@ -96,7 +96,7 @@
             "roleAssignments": [
               {
                 "role": "Reader", // Reads resource groups, identities, federated credentials, and role assignments across the subscription
-                "resourceGroupId": "platform",
+                "resourceGroupType": "platform",
                 "scope": "subscription"
               }
             ]
@@ -111,7 +111,7 @@
       "displayName": "Development",
       "environmentCode": "dev",
       "description": "Development environment for the ${displayName} service",
-      "resourceGroupId": "dev",
+      "resourceGroupType": "dev",
       "pipelines": [
         {
           // Broad rights, including deployment stacks: used by the infra (IaC) pipeline.
@@ -124,11 +124,11 @@
             "roleAssignments": [
               {
                 "role": "Contributor",
-                "resourceGroupId": "dev"
+                "resourceGroupType": "dev"
               },
               {
                 "role": "Azure Deployment Stack Contributor",
-                "resourceGroupId": "dev"
+                "resourceGroupType": "dev"
               }
             ]
           },
@@ -161,7 +161,7 @@
             "roleAssignments": [
               {
                 "role": "Contributor",
-                "resourceGroupId": "dev"
+                "resourceGroupType": "dev"
               }
             ]
           },
@@ -185,7 +185,7 @@
       "displayName": "Staging",
       "environmentCode": "stg",
       "description": "Staging environment for the ${displayName} service",
-      "resourceGroupId": "stg",
+      "resourceGroupType": "stg",
       "pipelines": [
         {
           "purpose": "infra",
@@ -197,11 +197,11 @@
             "roleAssignments": [
               {
                 "role": "Contributor",
-                "resourceGroupId": "stg"
+                "resourceGroupType": "stg"
               },
               {
                 "role": "Azure Deployment Stack Contributor",
-                "resourceGroupId": "stg"
+                "resourceGroupType": "stg"
               }
             ]
           },
@@ -233,7 +233,7 @@
             "roleAssignments": [
               {
                 "role": "Contributor",
-                "resourceGroupId": "stg"
+                "resourceGroupType": "stg"
               }
             ]
           },
@@ -257,7 +257,7 @@
       "displayName": "Production",
       "environmentCode": "prd",
       "description": "Production environment for the ${displayName} service",
-      "resourceGroupId": "prd",
+      "resourceGroupType": "prd",
       "pipelines": [
         {
           "purpose": "infra",
@@ -269,11 +269,11 @@
             "roleAssignments": [
               {
                 "role": "Contributor",
-                "resourceGroupId": "prd"
+                "resourceGroupType": "prd"
               },
               {
                 "role": "Azure Deployment Stack Contributor",
-                "resourceGroupId": "prd"
+                "resourceGroupType": "prd"
               }
             ]
           },
@@ -313,7 +313,7 @@
             "roleAssignments": [
               {
                 "role": "Contributor",
-                "resourceGroupId": "prd"
+                "resourceGroupType": "prd"
               }
             ]
           },

@@ -2577,7 +2577,7 @@ computed from the live repository (the owner's and repository's numeric ids, per
 immutable subject claim format), and finally assigns any role from `roleAssignments` that the
 identity doesn't already hold; existing role assignments outside this list are never removed.
 
-Every `resourceGroupId` referenced by a role assignment must already exist, so
+Every `resourceGroupType` referenced by a role assignment must already exist, so
 `Set-PlatformResourceGroup` must be run first. A role assignment can also set `scope` to
 `subscription` to assign on the subscription that its resource group lives in, rather than on the
 resource group itself. Reading
@@ -2700,7 +2700,9 @@ Defaults to `config/global-config.jsonc`.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="true (ByPropertyName)" position="1" aliases="none">
         <maml:name>ResourceGroupsConfigPath</maml:name>
         <maml:description>
-          <maml:para>Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `resourceGroupId` references.
+          <maml:para>Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `resourceGroupType` references.
+Defaults to `config/platform/resource-groups.jsonc`.
+Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `resourceGroupType` references.
 Defaults to `config/platform/resource-groups.jsonc`.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="true">System.String</command:parameterValue>
@@ -2947,7 +2949,9 @@ Defaults to `config/global-config.jsonc`.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="true (ByPropertyName)" position="1" aliases="none">
         <maml:name>ResourceGroupsConfigPath</maml:name>
         <maml:description>
-          <maml:para>Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `resourceGroupId` references.
+          <maml:para>Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `resourceGroupType` references.
+Defaults to `config/platform/resource-groups.jsonc`.
+Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `resourceGroupType` references.
 Defaults to `config/platform/resource-groups.jsonc`.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="true">System.String</command:parameterValue>
@@ -3148,7 +3152,9 @@ Defaults to `config/global-config.jsonc`.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="true (ByPropertyName)" position="1" aliases="none">
         <maml:name>ResourceGroupsConfigPath</maml:name>
         <maml:description>
-          <maml:para>Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `resourceGroupId` references.
+          <maml:para>Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `resourceGroupType` references.
+Defaults to `config/platform/resource-groups.jsonc`.
+Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `resourceGroupType` references.
 Defaults to `config/platform/resource-groups.jsonc`.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="true">System.String</command:parameterValue>
@@ -3182,7 +3188,7 @@ Defaults to `config/platform/resource-groups.jsonc`.</maml:para>
           <maml:name>MSCKite.Azure.Platform.Models.PlatformResourceGroupActionResult</maml:name>
         </dev:type>
         <maml:description>
-          <maml:para>Emitted once processing finishes (the default). Has the Id, Name, Location, SubscriptionId,
+          <maml:para>Emitted once processing finishes (the default). Has the Type, Name, Location, SubscriptionId,
 ResourceId, Tags, and Action of the resource group. Actions are `Created`, `Updated`, or `Unchanged`; `-WhatIf` returns
 `WouldCreate` or `WouldUpdate` instead of applying a mutation. For `WouldCreate`, ResourceId is the
 id the resource group will get once it is created.</maml:para>
@@ -3262,7 +3268,7 @@ absorb Microsoft Entra's directory propagation delay. Each group's `roleAssignme
 resolved against the resource groups created in phase 1 and any role the group doesn't already
 hold is assigned; existing role assignments outside this list are never removed.
 
-Every `resourceGroupId` referenced by a role assignment must already exist, so
+Every `resourceGroupType` referenced by a role assignment must already exist, so
 `Set-PlatformResourceGroup` must be run first. A role assignment can also set `scope` to
 `subscription` to assign on the subscription that its resource group lives in, rather than on the
 resource group itself.
@@ -3364,7 +3370,9 @@ Defaults to `config/global-config.jsonc`.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="true (ByPropertyName)" position="1" aliases="none">
         <maml:name>ResourceGroupsConfigPath</maml:name>
         <maml:description>
-          <maml:para>Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `resourceGroupId` references.
+          <maml:para>Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `resourceGroupType` references.
+Defaults to `config/platform/resource-groups.jsonc`.
+Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `resourceGroupType` references.
 Defaults to `config/platform/resource-groups.jsonc`.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="true">System.String</command:parameterValue>

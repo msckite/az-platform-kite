@@ -23,7 +23,7 @@ namespace MSCKite.Azure.Platform.Internal.Platform.Phases
             PSCmdlet cmdlet,
             GlobalConfig globalConfig,
             List<PlatformEnvironmentConfig> environmentConfigs,
-            Dictionary<string, AzureResourceGroupInfo> resourceGroupsById,
+            Dictionary<string, AzureResourceGroupInfo> resourceGroupsByType,
             Dictionary<string, string> clientIdsByIdentity = null)
         {
             var owner = globalConfig.SourceControl.Owner;
@@ -38,7 +38,7 @@ namespace MSCKite.Azure.Platform.Internal.Platform.Phases
                     ["environmentCode"] = config.EnvironmentCode
                 };
 
-                if (!resourceGroupsById.TryGetValue(config.ResourceGroupId, out var resourceGroup))
+                if (!resourceGroupsByType.TryGetValue(config.ResourceGroupType, out var resourceGroup))
                 {
                     // Missing resource group was already reported by PlatformResourceGroupResolver
                     continue;

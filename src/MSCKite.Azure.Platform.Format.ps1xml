@@ -14,7 +14,7 @@
         <ListEntries>
           <ListEntry>
             <ListItems>
-              <ListItem><PropertyName>Id</PropertyName></ListItem>
+              <ListItem><PropertyName>Type</PropertyName></ListItem>
               <ListItem><PropertyName>Name</PropertyName></ListItem>
               <ListItem><PropertyName>Location</PropertyName></ListItem>
               <ListItem><PropertyName>ResourceId</PropertyName></ListItem>

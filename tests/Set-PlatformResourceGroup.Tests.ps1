@@ -73,7 +73,7 @@ Describe 'Set-PlatformResourceGroup' {
         { Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform } | Should -Throw '*templateVersion*'
     }
 
-    It 'throws on a duplicate resource group id' {
+    It 'throws on a duplicate resource group type' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-dup.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
@@ -81,20 +81,29 @@ Describe 'Set-PlatformResourceGroup' {
 {
   "templateVersion": "1.0.0",
   "resourceGroups": [
-    { "id": "dev", "name": "rg-dev", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" },
-    { "id": "dev", "name": "rg-dev2", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }
+    { "type": "dev", "name": "rg-dev", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" },
+    { "type": "dev", "name": "rg-dev2", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }
   ]
 }
 '@ | Set-Content -Path $platform
 
-        { Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform } | Should -Throw '*Duplicate resource group id*'
+        { Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform } | Should -Throw '*Duplicate resource group type*'
+    }
+
+    It 'throws when a resource group still uses "id" instead of "type"' {
+        $global = Join-Path $TestDrive 'global.jsonc'
+        $platform = Join-Path $TestDrive 'platform-oldid.jsonc'
+        $script:ValidGlobalConfig | Set-Content -Path $global
+        '{"templateVersion":"3.0.0","resourceGroups":[{"id":"dev","name":"rg-dev","location":"westeurope","subscriptionId":"22222222-2222-2222-2222-222222222222"}]}' | Set-Content -Path $platform
+
+        { Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform } | Should -Throw '*non-empty "type"*'
     }
 
     It 'throws when a resource group is missing a name' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-noname.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
-        '{"templateVersion":"1.0.0","resourceGroups":[{"id":"dev","location":"westeurope"}]}' | Set-Content -Path $platform
+        '{"templateVersion":"1.0.0","resourceGroups":[{"type":"dev","location":"westeurope"}]}' | Set-Content -Path $platform
 
         { Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform } | Should -Throw '*must have a non-empty "name"*'
     }
@@ -103,7 +112,7 @@ Describe 'Set-PlatformResourceGroup' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-badplaceholder.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
-        '{"templateVersion":"1.0.0","resourceGroups":[{"id":"dev","name":"rg-${bogus}","location":"westeurope","subscriptionId":"22222222-2222-2222-2222-222222222222"}]}' | Set-Content -Path $platform
+        '{"templateVersion":"1.0.0","resourceGroups":[{"type":"dev","name":"rg-${bogus}","location":"westeurope","subscriptionId":"22222222-2222-2222-2222-222222222222"}]}' | Set-Content -Path $platform
 
         { Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -ErrorAction Stop } | Should -Throw '*Unresolved placeholder*bogus*'
     }
@@ -116,7 +125,7 @@ Describe 'Set-PlatformResourceGroup' {
 {
   "templateVersion": "1.0.0",
   "resourceGroups": [
-    { "id": "dev", "name": "rg-${uniqueId}${serviceShort}-dev", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222", "tags": { "owner": "${bogus}" } }
+    { "type": "dev", "name": "rg-${uniqueId}${serviceShort}-dev", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222", "tags": { "owner": "${bogus}" } }
   ]
 }
 '@ | Set-Content -Path $platform
@@ -128,7 +137,7 @@ Describe 'Set-PlatformResourceGroup' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-whatif.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
-        '{"templateVersion":"1.0.0","resourceGroups":[{"id":"dev","name":"rg-${uniqueId}${serviceShort}-dev","location":"${location}","subscriptionId":"22222222-2222-2222-2222-222222222222","tags":{"service":"${serviceShort}"}}]}' | Set-Content -Path $platform
+        '{"templateVersion":"1.0.0","resourceGroups":[{"type":"dev","name":"rg-${uniqueId}${serviceShort}-dev","location":"${location}","subscriptionId":"22222222-2222-2222-2222-222222222222","tags":{"service":"${serviceShort}"}}]}' | Set-Content -Path $platform
 
         { Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -WhatIf } | Should -Not -Throw
     }
@@ -140,7 +149,7 @@ Describe 'Set-PlatformResourceGroup' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-notsignedin.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
-        '{"templateVersion":"1.0.0","resourceGroups":[{"id":"dev","name":"rg-dev","location":"westeurope","subscriptionId":"22222222-2222-2222-2222-222222222222"}]}' | Set-Content -Path $platform
+        '{"templateVersion":"1.0.0","resourceGroups":[{"type":"dev","name":"rg-dev","location":"westeurope","subscriptionId":"22222222-2222-2222-2222-222222222222"}]}' | Set-Content -Path $platform
 
         { Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform } | Should -Throw '*Not signed in to Azure*'
     }

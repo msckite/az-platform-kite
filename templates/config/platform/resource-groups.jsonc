@@ -7,7 +7,7 @@
   "resourceGroups": [
     {
       // Hosts the identity that runs the platform provisioning pipeline itself.
-      "id": "platform",
+      "type": "platform",
       "name": "rg-${serviceShort}${uniqueId}-platform-${regionCode}",
       "location": "${location}",
       "subscriptionId": "",
@@ -22,7 +22,7 @@
       }
     },
     {
-      "id": "dev",
+      "type": "dev",
       "name": "rg-${serviceShort}${uniqueId}-dev-${regionCode}",
       "location": "${location}",
       "subscriptionId": "",
@@ -37,7 +37,7 @@
       }
     },
     {
-      "id": "stg",
+      "type": "stg",
       "name": "rg-${serviceShort}${uniqueId}-stg-${regionCode}",
       "location": "${location}",
       "subscriptionId": "",
@@ -52,7 +52,7 @@
       }
     },
     {
-      "id": "prd",
+      "type": "prd",
       "name": "rg-${serviceShort}${uniqueId}-prd-${regionCode}",
       "location": "${location}",
       "subscriptionId": "",

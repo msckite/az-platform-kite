@@ -96,11 +96,11 @@ namespace MSCKite.Azure.Platform.Commands.Platform
 
             WriteVerbose($"Resolved repository to owner id '{githubRepository.OwnerId}' and repository id '{githubRepository.Id}'.");
 
-            // Resolve every resourceGroupId referenced anywhere in this config up front, so a missing phase-1 resource group fails fast with a clear message
-            var resourceGroupsById = PlatformResourceGroupResolver.Resolve(
+            // Resolve every resourceGroupType referenced anywhere in this config up front, so a missing phase-1 resource group fails fast with a clear message
+            var resourceGroupsByType = PlatformResourceGroupResolver.Resolve(
                 this, globalConfig, resourceGroupConfigs, "PlatformEnvironmentIdentityResourceGroupMissing");
 
-            var items = EnvironmentIdentityPhase.Run(this, globalConfig, environmentConfigs, resourceGroupsById, githubRepository);
+            var items = EnvironmentIdentityPhase.Run(this, globalConfig, environmentConfigs, resourceGroupsByType, githubRepository);
 
             if (AsHashtable.IsPresent)
             {
