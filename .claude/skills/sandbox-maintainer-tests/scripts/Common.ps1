@@ -1,15 +1,19 @@
 # Shared helpers of the sandbox-maintainer-tests skill. Dot-sourced by Invoke-SandboxTest.ps1.
 
 # The only repository and subscriptions the sandbox parts may touch. These are deliberately not read from the sandbox
-# configuration, so a changed configuration can't point a test somewhere else. Each of the platform, dev and prd
-# resource groups lives in a subscription of its own.
+# configuration, so a changed configuration can't point a test somewhere else. clean-up and verify look in all three.
+# What setup creates follows the -Subscriptions parameter: with multiple, the platform, dev and prd resource groups
+# each live in a subscription of their own (stg, with the release strategy, in the dev one); with single, all of them
+# live in the prd one.
 $script:SandboxRepository = 'msckite/az-platform-kite-sandbox'
 $script:SandboxSubscriptionId = [ordered]@{
     platform = 'fb806ddb-a9c8-4c23-ade6-4d35ba393dd7'
     dev = '78bc1153-2aea-42f9-ad6a-54f5170a4c03'
     prd = '02f3a45f-f2a6-4598-b9a3-0e5b8e8a056d'
 }
+# What setup creates; Invoke-SandboxTest.ps1 sets both from its parameters
 $script:SandboxBranchStrategy = 'github'
+$script:SandboxSubscriptionLayout = 'single'
 # Part of the name of every resource and Entra group of the sandbox
 $script:SandboxServiceShort = 'kitesbx'
 
@@ -273,7 +277,9 @@ function Get-SandboxFile {
 function Get-SandboxSubscriptionId {
     param([string]$ResourceGroupType)
 
-    $id = $script:SandboxSubscriptionId[$ResourceGroupType]
+    if ($script:SandboxSubscriptionLayout -eq 'single') { return $script:SandboxSubscriptionId.prd }
+    $key = if ($ResourceGroupType -eq 'stg') { 'dev' } else { $ResourceGroupType }
+    $id = $script:SandboxSubscriptionId[$key]
     if (-not $id) { throw "Resource group '$ResourceGroupType' has no sandbox subscription. Choose from: $($script:SandboxSubscriptionId.Keys -join ', ')" }
     return $id
 }
