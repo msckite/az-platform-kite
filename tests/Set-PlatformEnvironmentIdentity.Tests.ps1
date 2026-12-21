@@ -51,7 +51,7 @@ Describe 'Set-PlatformEnvironmentIdentity' {
     "subjectType": "environment",
     "audiences": ["api://AzureADTokenExchange"]
   },
-  "roleAssignments": [ { "role": "Contributor", "resourceGroupType": "dev" } ]
+  "roleAssignments": [ { "role": "Contributor" } ]
 }
 '@
 
@@ -73,7 +73,7 @@ Describe 'Set-PlatformEnvironmentIdentity' {
     "subjectType": "environment",
     "audiences": ["api://AzureADTokenExchange"]
   },
-  "roleAssignments": [ { "role": "Contributor", "resourceGroupType": "dev" } ]
+  "roleAssignments": [ { "role": "Contributor" } ]
 }
 '@
 
@@ -122,7 +122,7 @@ Describe 'Set-PlatformEnvironmentIdentity' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-noidentity.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
-        "{`"templateVersion`":`"1.0.0`",`"resourceGroups`":[],`"environments`":[{`"environmentCode`":`"dev`",`"resourceGroupType`":`"dev`",`"pipelines`":[{`"purpose`":`"infra`",$script:ValidGitHubEnvironment}]}]}" | Set-Content -Path $platform
+        "{`"templateVersion`":`"1.0.0`",`"resourceGroups`":[],`"environments`":[{`"environmentCode`":`"dev`",`"pipelines`":[{`"purpose`":`"infra`",$script:ValidGitHubEnvironment}]}]}" | Set-Content -Path $platform
 
         { Set-PlatformEnvironmentIdentity -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -EnvironmentsConfigPath $platform } | Should -Throw '*must have a "userAssignedIdentity" object*'
     }
@@ -131,7 +131,7 @@ Describe 'Set-PlatformEnvironmentIdentity' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-nogithub.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
-        "{`"templateVersion`":`"1.0.0`",`"resourceGroups`":[],`"environments`":[{`"environmentCode`":`"dev`",`"resourceGroupType`":`"dev`",`"pipelines`":[{`"purpose`":`"infra`",$script:ValidIdentity}]}]}" | Set-Content -Path $platform
+        "{`"templateVersion`":`"1.0.0`",`"resourceGroups`":[],`"environments`":[{`"environmentCode`":`"dev`",`"pipelines`":[{`"purpose`":`"infra`",$script:ValidIdentity}]}]}" | Set-Content -Path $platform
 
         { Set-PlatformEnvironmentIdentity -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -EnvironmentsConfigPath $platform } | Should -Throw '*must have a "githubEnvironment" object*'
     }
@@ -147,9 +147,8 @@ Describe 'Set-PlatformEnvironmentIdentity' {
   "environments": [
     {
       "environmentCode": "dev",
-      "resourceGroupType": "dev",
       "pipelines": [ { "purpose": "infra",
-      "userAssignedIdentity": { "name": "id-dev", "roleAssignments": [ { "role": "Contributor", "resourceGroupType": "dev" } ] },
+      "userAssignedIdentity": { "name": "id-dev", "roleAssignments": [ { "role": "Contributor" } ] },
       $script:ValidGitHubEnvironment
       } ]
     }
@@ -171,12 +170,11 @@ Describe 'Set-PlatformEnvironmentIdentity' {
   "environments": [
     {
       "environmentCode": "dev",
-      "resourceGroupType": "dev",
       "pipelines": [ { "purpose": "infra",
       "userAssignedIdentity": {
         "name": "id-dev",
         "federatedCredential": { "name": "fic-dev", "issuer": "https://token.actions.githubusercontent.com", "subjectType": "environment", "audiences": [] },
-        "roleAssignments": [ { "role": "Contributor", "resourceGroupType": "dev" } ]
+        "roleAssignments": [ { "role": "Contributor" } ]
       },
       $script:ValidGitHubEnvironment
       } ]
@@ -199,12 +197,11 @@ Describe 'Set-PlatformEnvironmentIdentity' {
   "environments": [
     {
       "environmentCode": "dev",
-      "resourceGroupType": "dev",
       "pipelines": [ { "purpose": "infra",
       "userAssignedIdentity": {
         "name": "id-dev",
         "federatedCredential": { "name": "fic-dev" },
-        "roleAssignments": [ { "role": "Contributor", "resourceGroupType": "dev" } ]
+        "roleAssignments": [ { "role": "Contributor" } ]
       },
       $script:ValidGitHubEnvironment
       } ]
@@ -231,17 +228,16 @@ Describe 'Set-PlatformEnvironmentIdentity' {
     }
   },
   "resourceGroups": [
-    { "type": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }
+    { "environmentCode": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }
   ],
   "environments": [
     {
       "environmentCode": "dev",
-      "resourceGroupType": "dev",
       "pipelines": [ { "purpose": "infra",
       "userAssignedIdentity": {
         "name": "id-dev",
         "federatedCredential": { "name": "fic-dev" },
-        "roleAssignments": [ { "role": "Contributor", "resourceGroupType": "dev" } ]
+        "roleAssignments": [ { "role": "Contributor" } ]
       },
       $script:ValidGitHubEnvironment
       },
@@ -249,7 +245,7 @@ Describe 'Set-PlatformEnvironmentIdentity' {
       "userAssignedIdentity": {
         "name": "id-dev-workload",
         "federatedCredential": { "name": "fic-dev-workload" },
-        "roleAssignments": [ { "role": "Contributor", "resourceGroupType": "dev" } ]
+        "roleAssignments": [ { "role": "Contributor" } ]
       },
       "githubEnvironment": { "name": "dev-workload" }
       } ]
@@ -273,12 +269,11 @@ Describe 'Set-PlatformEnvironmentIdentity' {
   "environments": [
     {
       "environmentCode": "dev",
-      "resourceGroupType": "dev",
       "pipelines": [ { "purpose": "infra",
       "userAssignedIdentity": {
         "name": "id-dev",
         "federatedCredential": { "name": "fic-dev", "audiences": [] },
-        "roleAssignments": [ { "role": "Contributor", "resourceGroupType": "dev" } ]
+        "roleAssignments": [ { "role": "Contributor" } ]
       },
       $script:ValidGitHubEnvironment
       } ]
@@ -310,7 +305,6 @@ Describe 'Set-PlatformEnvironmentIdentity' {
   "environments": [
     {
       "environmentCode": "dev",
-      "resourceGroupType": "dev",
       "pipelines": [ { "purpose": "infra",
       "userAssignedIdentity": {
         "name": "id-dev",
@@ -327,18 +321,17 @@ Describe 'Set-PlatformEnvironmentIdentity' {
         { Set-PlatformEnvironmentIdentity -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -EnvironmentsConfigPath $platform } | Should -Throw '*userAssignedIdentity must have a non-empty "roleAssignments" array*'
     }
 
-    It 'throws when a role assignment names no resourceGroupType' {
+    It 'throws when an environment has no resource group' {
         $global = Join-Path $TestDrive 'global.jsonc'
-        $platform = Join-Path $TestDrive 'platform-noscope.jsonc'
+        $platform = Join-Path $TestDrive 'platform-envnorg.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
         @"
 {
-  "templateVersion": "1.0.0",
-  "resourceGroups": [],
+  "templateVersion": "5.0.0",
+  "resourceGroups": [ { "environmentCode": "prd", "name": "rg-prd", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" } ],
   "environments": [
     {
       "environmentCode": "dev",
-      "resourceGroupType": "dev",
       "pipelines": [ { "purpose": "infra",
       "userAssignedIdentity": {
         "name": "id-dev",
@@ -352,9 +345,35 @@ Describe 'Set-PlatformEnvironmentIdentity' {
 }
 "@ | Set-Content -Path $platform
 
-        { Set-PlatformEnvironmentIdentity -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -EnvironmentsConfigPath $platform } | Should -Throw '*role assignment without a "resourceGroupType"*'
+        { Set-PlatformEnvironmentIdentity -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -EnvironmentsConfigPath $platform } | Should -Throw "*Environment 'dev' has no resource group*"
     }
 
+    It 'throws when a role assignment names an environment without a resource group' {
+        $global = Join-Path $TestDrive 'global.jsonc'
+        $platform = Join-Path $TestDrive 'platform-roleenvnorg.jsonc'
+        $script:ValidGlobalConfig | Set-Content -Path $global
+        @"
+{
+  "templateVersion": "5.0.0",
+  "resourceGroups": [ { "environmentCode": "dev", "name": "rg-dev", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" } ],
+  "environments": [
+    {
+      "environmentCode": "dev",
+      "pipelines": [ { "purpose": "infra",
+      "userAssignedIdentity": {
+        "name": "id-dev",
+        "federatedCredential": { "name": "fic-dev", "issuer": "https://token.actions.githubusercontent.com", "subjectType": "environment", "audiences": ["api://AzureADTokenExchange"] },
+        "roleAssignments": [ { "role": "Contributor" }, { "role": "Reader", "environmentCode": "prd" } ]
+      },
+      $script:ValidGitHubEnvironment
+      } ]
+    }
+  ]
+}
+"@ | Set-Content -Path $platform
+
+        { Set-PlatformEnvironmentIdentity -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -EnvironmentsConfigPath $platform } | Should -Throw "*role assignment for environment 'prd', which has no resource group*"
+    }
     It 'throws when a role assignment scope is not ''subscription''' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-badscope.jsonc'
@@ -366,12 +385,11 @@ Describe 'Set-PlatformEnvironmentIdentity' {
   "environments": [
     {
       "environmentCode": "dev",
-      "resourceGroupType": "dev",
       "pipelines": [ { "purpose": "infra",
       "userAssignedIdentity": {
         "name": "id-dev",
         "federatedCredential": { "name": "fic-dev", "issuer": "https://token.actions.githubusercontent.com", "subjectType": "environment", "audiences": ["api://AzureADTokenExchange"] },
-        "roleAssignments": [ { "role": "Contributor", "resourceGroupType": "dev", "scope": "managementGroup" } ]
+        "roleAssignments": [ { "role": "Contributor", "scope": "managementGroup" } ]
       },
       $script:ValidGitHubEnvironment
       } ]
@@ -391,12 +409,11 @@ Describe 'Set-PlatformEnvironmentIdentity' {
 {
   "templateVersion": "1.0.0",
   "resourceGroups": [
-    { "type": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }
+    { "environmentCode": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }
   ],
   "environments": [
     {
       "environmentCode": "dev",
-      "resourceGroupType": "dev",
       "pipelines": [ { "purpose": "infra",
       $script:ValidIdentity,
       $script:ValidGitHubEnvironment
@@ -426,11 +443,10 @@ Describe 'Set-PlatformEnvironmentIdentity' {
         @"
 {
   "templateVersion": "2.0.0",
-  "resourceGroups": [{ "type": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }],
+  "resourceGroups": [{ "environmentCode": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }],
   "environments": [
     {
       "environmentCode": "dev",
-      "resourceGroupType": "dev",
       "pipelines": [
       { "purpose": "infra", $script:ValidIdentity, $script:ValidGitHubEnvironment },
       { "purpose": "workload", $script:ValidWorkloadIdentity, $script:ValidWorkloadGitHubEnvironment }
@@ -454,7 +470,6 @@ Describe 'Set-PlatformEnvironmentIdentity' {
   "environments": [
     {
       "environmentCode": "dev",
-      "resourceGroupType": "dev",
       "pipelines": [
       { "purpose": "infra", $script:ValidIdentity, $script:ValidGitHubEnvironment },
       { "purpose": "infra", $script:ValidWorkloadIdentity, $script:ValidWorkloadGitHubEnvironment }
@@ -478,7 +493,6 @@ Describe 'Set-PlatformEnvironmentIdentity' {
   "environments": [
     {
       "environmentCode": "dev",
-      "resourceGroupType": "dev",
       "pipelines": [
       { "purpose": "infra", $script:ValidIdentity, $script:ValidGitHubEnvironment },
       { "purpose": "workload", $script:ValidIdentity, $script:ValidWorkloadGitHubEnvironment }
@@ -502,7 +516,6 @@ Describe 'Set-PlatformEnvironmentIdentity' {
   "environments": [
     {
       "environmentCode": "dev",
-      "resourceGroupType": "dev",
       "pipelines": [
       { "purpose": "infra", $script:ValidIdentity, $script:ValidGitHubEnvironment },
       { "purpose": "workload", $script:ValidWorkloadIdentity, $script:ValidGitHubEnvironment }
@@ -526,7 +539,6 @@ Describe 'Set-PlatformEnvironmentIdentity' {
   "environments": [
     {
       "environmentCode": "dev",
-      "resourceGroupType": "dev",
       "pipelines": [
       { $script:ValidIdentity, $script:ValidGitHubEnvironment }
       ]

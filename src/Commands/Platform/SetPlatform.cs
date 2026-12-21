@@ -67,6 +67,7 @@ namespace MSCKite.Azure.Platform.Commands.Platform
                 currentPath = environmentsConfigPath;
                 WriteVerbose($"Loading environments config from '{environmentsConfigPath}'.");
                 environmentConfigs = PlatformConfigLoader.LoadEnvironments(environmentsConfigPath);
+                PlatformResourceGroupResolver.ValidateReferences(resourceGroupConfigs, environmentConfigs, securityGroupConfigs);
             }
             catch (Exception ex) when (ex is IOException || ex is InvalidOperationException || ex is JsonException)
             {
@@ -121,10 +122,10 @@ namespace MSCKite.Azure.Platform.Commands.Platform
                 return;
             }
 
-            var resourceGroupsByType = new Dictionary<string, AzureResourceGroupInfo>(StringComparer.Ordinal);
+            var resourceGroupsByEnvironmentCode = new Dictionary<string, AzureResourceGroupInfo>(StringComparer.Ordinal);
             foreach (var resourceGroup in result.ResourceGroups)
             {
-                resourceGroupsByType[resourceGroup.Type] = new AzureResourceGroupInfo
+                resourceGroupsByEnvironmentCode[resourceGroup.EnvironmentCode] = new AzureResourceGroupInfo
                 {
                     Name = resourceGroup.Name,
                     Location = resourceGroup.Location,
@@ -134,7 +135,7 @@ namespace MSCKite.Azure.Platform.Commands.Platform
             }
 
             StartPhase(2, "Security groups");
-            result.SecurityGroups = SecurityGroupPhase.Run(this, globalConfig, securityGroupConfigs, resourceGroupsByType);
+            result.SecurityGroups = SecurityGroupPhase.Run(this, globalConfig, securityGroupConfigs, resourceGroupsByEnvironmentCode);
             if (HasNewErrors(ref errorCount))
             {
                 // Phases 3 and 4 don't depend on the security groups, so their errors don't stop the run
@@ -142,7 +143,7 @@ namespace MSCKite.Azure.Platform.Commands.Platform
             }
 
             StartPhase(3, "Environment identities");
-            result.EnvironmentIdentities = EnvironmentIdentityPhase.Run(this, globalConfig, environmentConfigs, resourceGroupsByType, githubRepository);
+            result.EnvironmentIdentities = EnvironmentIdentityPhase.Run(this, globalConfig, environmentConfigs, resourceGroupsByEnvironmentCode, githubRepository);
             if (HasNewErrors(ref errorCount))
             {
                 Stop(result, 3, "EnvironmentIdentities", "environment identities");
@@ -165,7 +166,7 @@ namespace MSCKite.Azure.Platform.Commands.Platform
             }
 
             StartPhase(4, "GitHub environments");
-            result.GitHubEnvironments = GitHubEnvironmentPhase.Run(this, globalConfig, environmentConfigs, resourceGroupsByType, clientIdsByIdentity);
+            result.GitHubEnvironments = GitHubEnvironmentPhase.Run(this, globalConfig, environmentConfigs, resourceGroupsByEnvironmentCode, clientIdsByIdentity);
             if (HasNewErrors(ref errorCount))
             {
                 result.PhasesWithErrors.Add("GitHubEnvironments");

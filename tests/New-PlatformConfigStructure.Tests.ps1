@@ -89,12 +89,12 @@ Describe 'New-PlatformConfigStructure' {
         It 'leaves out stg and the platform entries for GitHub Flow by default' {
             $output = New-ScaffoldedConfig 'platform-github'
 
-            (Get-PlatformConfig $output 'resource-groups').resourceGroups.type | Should -Be @('dev', 'prd')
+            (Get-PlatformConfig $output 'resource-groups').resourceGroups.environmentCode | Should -Be @('dev', 'prd')
             $environments = (Get-PlatformConfig $output 'environments').environments
             $environments.environmentCode | Should -Be @('dev', 'prd')
             $environments.displayName | Should -Not -Contain 'Platform'
             foreach ($group in (Get-PlatformConfig $output 'security-groups').securityGroups) {
-                $group.roleAssignments.resourceGroupType | Should -Not -Contain 'stg'
+                $group.roleAssignments.environmentCode | Should -Not -Contain 'stg'
                 $group.roleAssignments.Count | Should -BeGreaterThan 0
             }
         }
@@ -102,7 +102,7 @@ Describe 'New-PlatformConfigStructure' {
         It 'keeps stg for Release Flow and sets the branch strategy' {
             $output = New-ScaffoldedConfig 'platform-release' @{ BranchStrategy = 'release' }
 
-            (Get-PlatformConfig $output 'resource-groups').resourceGroups.type | Should -Be @('dev', 'stg', 'prd')
+            (Get-PlatformConfig $output 'resource-groups').resourceGroups.environmentCode | Should -Be @('dev', 'stg', 'prd')
             (Get-PlatformConfig $output 'environments').environments.environmentCode | Should -Be @('dev', 'stg', 'prd')
             (Get-Content -Path (Join-Path $output 'global-config.jsonc') -Raw | ConvertFrom-Json).sourceControl.branchStrategy | Should -BeExactly 'release'
         }
@@ -110,7 +110,7 @@ Describe 'New-PlatformConfigStructure' {
         It 'keeps the platform entries with -PlatformWorkflow' {
             $output = New-ScaffoldedConfig 'platform-workflow' @{ PlatformWorkflow = $true }
 
-            (Get-PlatformConfig $output 'resource-groups').resourceGroups.type | Should -Be @('platform', 'dev', 'prd')
+            (Get-PlatformConfig $output 'resource-groups').resourceGroups.environmentCode | Should -Be @('platform', 'dev', 'prd')
             (Get-PlatformConfig $output 'environments').environments.displayName | Should -Be @('Platform', 'Platform (plan)', 'Development', 'Production')
         }
 

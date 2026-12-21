@@ -79,24 +79,24 @@ namespace MSCKite.Azure.Platform.Internal.Platform
                 }
 
                 var resourceGroups = new List<PlatformResourceGroupConfig>();
-                var seenTypes = new HashSet<string>(StringComparer.Ordinal);
+                var seenCodes = new HashSet<string>(StringComparer.Ordinal);
 
                 foreach (var element in arrayElement.EnumerateArray())
                 {
-                    var type = GetString(element, "type");
-                    if (string.IsNullOrWhiteSpace(type))
+                    var environmentCode = GetString(element, "environmentCode");
+                    if (string.IsNullOrWhiteSpace(environmentCode))
                     {
-                        throw new InvalidOperationException("Each resource group must have a non-empty \"type\".");
+                        throw new InvalidOperationException("Each resource group must have a non-empty \"environmentCode\".");
                     }
 
-                    if (!seenTypes.Add(type))
+                    if (!seenCodes.Add(environmentCode))
                     {
-                        throw new InvalidOperationException($"Duplicate resource group type in platform config: '{type}'.");
+                        throw new InvalidOperationException($"Duplicate resource group environmentCode in platform config: '{environmentCode}'. Every environment has one resource group.");
                     }
 
                     var resourceGroup = new PlatformResourceGroupConfig
                     {
-                        Type = type,
+                        EnvironmentCode = environmentCode,
                         Name = GetString(element, "name"),
                         Location = GetString(element, "location"),
                         SubscriptionId = GetString(element, "subscriptionId")
@@ -104,17 +104,17 @@ namespace MSCKite.Azure.Platform.Internal.Platform
 
                     if (string.IsNullOrWhiteSpace(resourceGroup.Name))
                     {
-                        throw new InvalidOperationException($"Resource group '{type}' must have a non-empty \"name\".");
+                        throw new InvalidOperationException($"Resource group '{environmentCode}' must have a non-empty \"name\".");
                     }
 
                     if (string.IsNullOrWhiteSpace(resourceGroup.Location))
                     {
-                        throw new InvalidOperationException($"Resource group '{type}' must have a non-empty \"location\".");
+                        throw new InvalidOperationException($"Resource group '{environmentCode}' must have a non-empty \"location\".");
                     }
 
                     if (string.IsNullOrWhiteSpace(resourceGroup.SubscriptionId))
                     {
-                        throw new InvalidOperationException($"Resource group '{type}' must have a non-empty \"subscriptionId\".");
+                        throw new InvalidOperationException($"Resource group '{environmentCode}' must have a non-empty \"subscriptionId\".");
                     }
 
                     if (element.TryGetProperty("tags", out var tagsElement) && tagsElement.ValueKind == JsonValueKind.Object)
@@ -190,8 +190,8 @@ namespace MSCKite.Azure.Platform.Internal.Platform
                             throw new InvalidOperationException($"Security group '{displayName}' has a role assignment missing \"role\".");
                         }
 
-                        var (resourceGroupType, scope) = ParseRoleAssignmentScope(roleElement, $"Security group '{displayName}'");
-                        securityGroup.RoleAssignments.Add(new PlatformRoleAssignmentConfig { Role = role, ResourceGroupType = resourceGroupType, Scope = scope });
+                        var (roleEnvironmentCode, scope) = ParseRoleAssignmentScope(roleElement, $"Security group '{displayName}'", null);
+                        securityGroup.RoleAssignments.Add(new PlatformRoleAssignmentConfig { Role = role, EnvironmentCode = roleEnvironmentCode, Scope = scope });
                     }
 
                     securityGroups.Add(securityGroup);
@@ -230,11 +230,6 @@ namespace MSCKite.Azure.Platform.Internal.Platform
                         throw new InvalidOperationException("Each environment must have a non-empty \"environmentCode\".");
                     }
 
-                    var resourceGroupType = GetString(element, "resourceGroupType");
-                    if (string.IsNullOrWhiteSpace(resourceGroupType))
-                    {
-                        throw new InvalidOperationException($"Environment '{environmentCode}' must have a non-empty \"resourceGroupType\".");
-                    }
 
                     if (!element.TryGetProperty("pipelines", out var pipelinesElement) ||
                         pipelinesElement.ValueKind != JsonValueKind.Array ||
@@ -246,8 +241,7 @@ namespace MSCKite.Azure.Platform.Internal.Platform
                     var environment = new PlatformEnvironmentConfig
                     {
                         DisplayName = GetString(element, "displayName"),
-                        EnvironmentCode = environmentCode,
-                        ResourceGroupType = resourceGroupType
+                        EnvironmentCode = environmentCode
                     };
 
                     foreach (var pipelineElement in pipelinesElement.EnumerateArray())
@@ -597,22 +591,28 @@ namespace MSCKite.Azure.Platform.Internal.Platform
                     throw new InvalidOperationException($"Environment '{environmentCode}' has a role assignment missing \"role\".");
                 }
 
-                var (resourceGroupType, scope) = ParseRoleAssignmentScope(roleElement, $"Environment '{environmentCode}'");
-                identity.RoleAssignments.Add(new PlatformRoleAssignmentConfig { Role = role, ResourceGroupType = resourceGroupType, Scope = scope });
+                var (roleEnvironmentCode, scope) = ParseRoleAssignmentScope(roleElement, $"Environment '{environmentCode}'", environmentCode);
+                identity.RoleAssignments.Add(new PlatformRoleAssignmentConfig { Role = role, EnvironmentCode = roleEnvironmentCode, Scope = scope });
             }
 
             return identity;
         }
 
-        // A role assignment names the phase-1 resource group it applies to; "scope": "subscription" widens it to the subscription that resource group lives in
-        private static (string ResourceGroupType, string Scope) ParseRoleAssignmentScope(JsonElement roleElement, string context)
+        // A role assignment names the environment whose phase-1 resource group it applies to; "scope": "subscription" widens it to the subscription that resource group lives in
+        // When "environmentCode" is omitted the role applies to defaultEnvironmentCode; a security group has none, so it must always name one
+        private static (string EnvironmentCode, string Scope) ParseRoleAssignmentScope(JsonElement roleElement, string context, string defaultEnvironmentCode)
         {
-            var resourceGroupType = GetString(roleElement, "resourceGroupType");
+            var environmentCode = GetString(roleElement, "environmentCode");
             var scope = GetString(roleElement, "scope");
 
-            if (string.IsNullOrWhiteSpace(resourceGroupType))
+            if (string.IsNullOrWhiteSpace(environmentCode))
             {
-                throw new InvalidOperationException($"{context} has a role assignment without a \"resourceGroupType\"; every role assignment names the resource group it applies to, or whose subscription it applies to with \"scope\": \"subscription\".");
+                if (string.IsNullOrWhiteSpace(defaultEnvironmentCode))
+                {
+                    throw new InvalidOperationException($"{context} has a role assignment without an \"environmentCode\"; every role assignment names the environment whose resource group it applies to, or whose subscription it applies to with \"scope\": \"subscription\".");
+                }
+
+                environmentCode = defaultEnvironmentCode;
             }
 
             if (!string.IsNullOrWhiteSpace(scope) && !string.Equals(scope, PlatformResourceGroupResolver.SubscriptionScope, StringComparison.Ordinal))
@@ -620,7 +620,7 @@ namespace MSCKite.Azure.Platform.Internal.Platform
                 throw new InvalidOperationException($"{context} has a role assignment with unsupported \"scope\" value '{scope}'; only 'subscription' is supported.");
             }
 
-            return (resourceGroupType, scope);
+            return (environmentCode, scope);
         }
 
         private static PlatformFederatedCredentialConfig ParseFederatedCredential(JsonElement element, string environmentCode)

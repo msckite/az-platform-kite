@@ -63,6 +63,7 @@ namespace MSCKite.Azure.Platform.Commands.Platform
                 globalConfig = PlatformConfigLoader.LoadGlobalConfig(globalConfigPath);
                 resourceGroupConfigs = PlatformConfigLoader.LoadResourceGroups(resourceGroupsConfigPath);
                 environmentConfigs = PlatformConfigLoader.LoadEnvironments(environmentsConfigPath);
+                PlatformResourceGroupResolver.ValidateReferences(resourceGroupConfigs, environmentConfigs, null);
             }
             catch (Exception ex) when (ex is IOException || ex is InvalidOperationException || ex is JsonException)
             {
@@ -96,11 +97,11 @@ namespace MSCKite.Azure.Platform.Commands.Platform
 
             WriteVerbose($"Resolved repository to owner id '{githubRepository.OwnerId}' and repository id '{githubRepository.Id}'.");
 
-            // Resolve every resourceGroupType referenced anywhere in this config up front, so a missing phase-1 resource group fails fast with a clear message
-            var resourceGroupsByType = PlatformResourceGroupResolver.Resolve(
+            // Resolve every environment code referenced anywhere in this config up front, so a missing phase-1 resource group fails fast with a clear message
+            var resourceGroupsByEnvironmentCode = PlatformResourceGroupResolver.Resolve(
                 this, globalConfig, resourceGroupConfigs, "PlatformEnvironmentIdentityResourceGroupMissing");
 
-            var items = EnvironmentIdentityPhase.Run(this, globalConfig, environmentConfigs, resourceGroupsByType, githubRepository);
+            var items = EnvironmentIdentityPhase.Run(this, globalConfig, environmentConfigs, resourceGroupsByEnvironmentCode, githubRepository);
 
             if (AsHashtable.IsPresent)
             {

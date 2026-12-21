@@ -61,6 +61,7 @@ namespace MSCKite.Azure.Platform.Commands.Platform
                 globalConfig = PlatformConfigLoader.LoadGlobalConfig(globalConfigPath);
                 resourceGroupConfigs = PlatformConfigLoader.LoadResourceGroups(resourceGroupsConfigPath);
                 securityGroupConfigs = PlatformConfigLoader.LoadSecurityGroups(securityGroupsConfigPath);
+                PlatformResourceGroupResolver.ValidateReferences(resourceGroupConfigs, null, securityGroupConfigs);
             }
             catch (Exception ex) when (ex is IOException || ex is InvalidOperationException || ex is JsonException)
             {
@@ -80,11 +81,11 @@ namespace MSCKite.Azure.Platform.Commands.Platform
                 return;
             }
 
-            // Resolve every resourceGroupType referenced anywhere in this config up front, so a missing phase-1 resource group fails fast with a clear message
-            var resourceGroupsByType = PlatformResourceGroupResolver.Resolve(
+            // Resolve every environment code referenced anywhere in this config up front, so a missing phase-1 resource group fails fast with a clear message
+            var resourceGroupsByEnvironmentCode = PlatformResourceGroupResolver.Resolve(
                 this, globalConfig, resourceGroupConfigs, "PlatformSecurityGroupResourceGroupMissing");
 
-            var items = SecurityGroupPhase.Run(this, globalConfig, securityGroupConfigs, resourceGroupsByType);
+            var items = SecurityGroupPhase.Run(this, globalConfig, securityGroupConfigs, resourceGroupsByEnvironmentCode);
 
             if (AsHashtable.IsPresent)
             {

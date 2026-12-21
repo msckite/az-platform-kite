@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://raw.githubusercontent.com/msckite/az-platform-kite/refs/heads/main/schemas/environments.schema.json",
-  "schemaVersion": "4.0.0",
+  "schemaVersion": "5.0.0",
   "title": "Environments Config Schema",
   "description": "Phase 3 and 4 configuration: the environments to provision a federated user-assigned identity and a GitHub environment for. Each environment references a resource group declared in resource-groups.jsonc.",
   "type": "object",
@@ -17,7 +17,7 @@
     },
     "templateVersion": {
       "description": "Version of the template contract.",
-      "const": "4.0.0"
+      "const": "5.0.0"
     },
     "defaults": {
       "$ref": "#/definitions/environmentDefaults"
@@ -77,7 +77,6 @@
       "required": [
         "displayName",
         "environmentCode",
-        "resourceGroupType",
         "pipelines"
       ],
       "properties": {
@@ -98,11 +97,6 @@
         "description": {
           "description": "Optional description of the environment.",
           "type": "string"
-        },
-        "resourceGroupType": {
-          "description": "Type of the resource group (the \"type\" of an entry in resource-groups.jsonc) this environment deploys into.",
-          "type": "string",
-          "minLength": 1
         },
         "pipelines": {
           "description": "The pipelines that deploy into this environment, each with its own federated identity and the GitHub environment it signs in with. Declare one per kind of access, for example 'infra' (broad rights, including 'Azure Deployment Stack Contributor') and 'workload' (narrower rights, so pushing application code cannot alter infrastructure).",
@@ -211,8 +205,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "role",
-        "resourceGroupType"
+        "role"
       ],
       "properties": {
         "role": {
@@ -220,13 +213,13 @@
           "type": "string",
           "minLength": 1
         },
-        "resourceGroupType": {
-          "description": "Type of the resource group (the \"type\" of an entry in resource-groups.jsonc) this role applies to. The command resolves this to the resource group's full Azure resource ID, which allows cross-environment role assignments without duplicating naming logic.",
+        "environmentCode": {
+          "description": "Code of the environment (the \"environmentCode\" of an entry in resource-groups.jsonc) whose resource group this role applies to. Defaults to the environment the identity belongs to; set it to give the identity a role on another environment's resource group, which allows cross-environment role assignments without duplicating naming logic.",
           "type": "string",
           "minLength": 1
         },
         "scope": {
-          "description": "Set to 'subscription' to assign this role on the subscription that the resource group 'resourceGroupType' lives in, instead of on the resource group itself.",
+          "description": "Set to 'subscription' to assign this role on the subscription that the resource group of that environment lives in, instead of on the resource group itself.",
           "type": "string",
           "enum": [
             "subscription"

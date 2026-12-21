@@ -78,7 +78,7 @@ Describe 'Set-PlatformSecurityGroup' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-nomail.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
-        '{"templateVersion":"1.0.0","resourceGroups":[],"securityGroups":[{"displayName":"Devs","roleAssignments":[{"role":"Contributor","resourceGroupType":"dev"}]}]}' | Set-Content -Path $platform
+        '{"templateVersion":"1.0.0","resourceGroups":[],"securityGroups":[{"displayName":"Devs","roleAssignments":[{"role":"Contributor","environmentCode":"dev"}]}]}' | Set-Content -Path $platform
 
         { Set-PlatformSecurityGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -SecurityGroupsConfigPath $platform } | Should -Throw '*must have a non-empty "mailNickname"*'
     }
@@ -92,29 +92,38 @@ Describe 'Set-PlatformSecurityGroup' {
         { Set-PlatformSecurityGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -SecurityGroupsConfigPath $platform } | Should -Throw '*must have a non-empty "roleAssignments" array*'
     }
 
-    It 'throws when a role assignment names no resourceGroupType' {
+    It 'throws when a role assignment names no environmentCode' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-noscope.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
         '{"templateVersion":"1.0.0","resourceGroups":[],"securityGroups":[{"displayName":"Devs","mailNickname":"sg-devs","roleAssignments":[{"role":"Contributor"}]}]}' | Set-Content -Path $platform
 
-        { Set-PlatformSecurityGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -SecurityGroupsConfigPath $platform } | Should -Throw '*role assignment without a "resourceGroupType"*'
+        { Set-PlatformSecurityGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -SecurityGroupsConfigPath $platform } | Should -Throw '*role assignment without an "environmentCode"*'
     }
 
-    It 'throws when a subscription scope role assignment names no resourceGroupType' {
+    It 'throws when a role assignment names an environment without a resource group' {
+        $global = Join-Path $TestDrive 'global.jsonc'
+        $platform = Join-Path $TestDrive 'platform-unknownenv.jsonc'
+        $script:ValidGlobalConfig | Set-Content -Path $global
+        '{"templateVersion":"5.0.0","resourceGroups":[{"environmentCode":"dev","name":"rg-dev","location":"westeurope","subscriptionId":"22222222-2222-2222-2222-222222222222"}],"securityGroups":[{"displayName":"Devs","mailNickname":"sg-devs","roleAssignments":[{"role":"Contributor","environmentCode":"prd"}]}]}' | Set-Content -Path $platform
+
+        { Set-PlatformSecurityGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -SecurityGroupsConfigPath $platform } | Should -Throw "*role assignment for environment 'prd', which has no resource group*"
+    }
+
+    It 'throws when a subscription scope role assignment names no environmentCode' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-bothscope.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
         '{"templateVersion":"1.0.0","resourceGroups":[],"securityGroups":[{"displayName":"Devs","mailNickname":"sg-devs","roleAssignments":[{"role":"Contributor","scope":"subscription"}]}]}' | Set-Content -Path $platform
 
-        { Set-PlatformSecurityGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -SecurityGroupsConfigPath $platform } | Should -Throw '*role assignment without a "resourceGroupType"*'
+        { Set-PlatformSecurityGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -SecurityGroupsConfigPath $platform } | Should -Throw '*role assignment without an "environmentCode"*'
     }
 
     It 'throws when a role assignment scope is not ''subscription''' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-badscope.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
-        '{"templateVersion":"1.0.0","resourceGroups":[],"securityGroups":[{"displayName":"Devs","mailNickname":"sg-devs","roleAssignments":[{"role":"Contributor","resourceGroupType":"dev","scope":"managementGroup"}]}]}' | Set-Content -Path $platform
+        '{"templateVersion":"1.0.0","resourceGroups":[],"securityGroups":[{"displayName":"Devs","mailNickname":"sg-devs","roleAssignments":[{"role":"Contributor","environmentCode":"dev","scope":"managementGroup"}]}]}' | Set-Content -Path $platform
 
         { Set-PlatformSecurityGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -SecurityGroupsConfigPath $platform } | Should -Throw '*unsupported "scope" value*'
     }
@@ -132,9 +141,11 @@ Describe 'Set-PlatformSecurityGroup' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-badplaceholder.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
-        '{"templateVersion":"1.0.0","resourceGroups":[],"securityGroups":[{"displayName":"SG ${bogus}","mailNickname":"sg-devs","roleAssignments":[{"role":"Contributor","resourceGroupType":"dev"}]}]}' | Set-Content -Path $platform
+        '{"templateVersion":"1.0.0","resourceGroups":[{"environmentCode":"dev","name":"rg-dev","location":"westeurope","subscriptionId":"22222222-2222-2222-2222-222222222222"}],"securityGroups":[{"displayName":"SG ${bogus}","mailNickname":"sg-devs","roleAssignments":[{"role":"Contributor","environmentCode":"dev"}]}]}' | Set-Content -Path $platform
 
-        { Set-PlatformSecurityGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -SecurityGroupsConfigPath $platform -ErrorAction Stop } | Should -Throw '*Unresolved placeholder*bogus*'
+        # The resource group does not exist in the test, so the run reports both problems; the placeholder is one of them
+        Set-PlatformSecurityGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -SecurityGroupsConfigPath $platform -ErrorAction SilentlyContinue -ErrorVariable problems
+        ($problems.Exception.Message -join "`n") | Should -BeLike '*Unresolved placeholder*bogus*'
     }
 
     It 'reports a role assignment referencing a resource group that does not exist' {
@@ -145,10 +156,10 @@ Describe 'Set-PlatformSecurityGroup' {
 {
   "templateVersion": "1.0.0",
   "resourceGroups": [
-    { "type": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }
+    { "environmentCode": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }
   ],
   "securityGroups": [
-    { "displayName": "SG Devs", "mailNickname": "sg-msckite-tests-devs", "roleAssignments": [ { "role": "Contributor", "resourceGroupType": "dev" } ] }
+    { "displayName": "SG Devs", "mailNickname": "sg-msckite-tests-devs", "roleAssignments": [ { "role": "Contributor", "environmentCode": "dev" } ] }
   ]
 }
 '@ | Set-Content -Path $platform

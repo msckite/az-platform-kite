@@ -64,7 +64,7 @@ Describe 'Set-PlatformGitHubEnvironment' {
     "subjectType": "environment",
     "audiences": ["api://AzureADTokenExchange"]
   },
-  "roleAssignments": [ { "role": "Contributor", "resourceGroupType": "dev" } ]
+  "roleAssignments": [ { "role": "Contributor" } ]
 }
 '@
 
@@ -86,7 +86,7 @@ Describe 'Set-PlatformGitHubEnvironment' {
     "subjectType": "environment",
     "audiences": ["api://AzureADTokenExchange"]
   },
-  "roleAssignments": [ { "role": "Contributor", "resourceGroupType": "dev" } ]
+  "roleAssignments": [ { "role": "Contributor" } ]
 }
 '@
 
@@ -131,7 +131,6 @@ Describe 'Set-PlatformGitHubEnvironment' {
   "environments": [
     {
       "environmentCode": "dev",
-      "resourceGroupType": "dev",
       "pipelines": [ { "purpose": "infra",
       $script:ValidIdentity,
       "githubEnvironment": { "secrets": [], "variables": [] }
@@ -155,7 +154,6 @@ Describe 'Set-PlatformGitHubEnvironment' {
   "environments": [
     {
       "environmentCode": "dev",
-      "resourceGroupType": "dev",
       "pipelines": [ { "purpose": "infra",
       $script:ValidIdentity,
       "githubEnvironment": { "name": "dev", "secrets": [], "variables": [] }
@@ -176,12 +174,11 @@ Describe 'Set-PlatformGitHubEnvironment' {
 {
   "templateVersion": "1.0.0",
   "resourceGroups": [
-    { "type": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }
+    { "environmentCode": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }
   ],
   "environments": [
     {
       "environmentCode": "dev",
-      "resourceGroupType": "dev",
       "pipelines": [ { "purpose": "infra",
       $script:ValidIdentity,
       "githubEnvironment": { "name": "dev", "secrets": [], "variables": [] }
@@ -206,7 +203,6 @@ Describe 'Set-PlatformGitHubEnvironment' {
   "environments": [
     {
       "environmentCode": "dev",
-      "resourceGroupType": "dev",
       "pipelines": [ { "purpose": "infra",
       $script:ValidIdentity,
       "githubEnvironment": { "name": "dev" }
@@ -228,12 +224,11 @@ Describe 'Set-PlatformGitHubEnvironment' {
   "templateVersion": "2.0.0",
   "defaults": { "githubEnvironment": { "protectionRules": { "deploymentBranchPolicy": {} } } },
   "resourceGroups": [
-    { "type": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }
+    { "environmentCode": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }
   ],
   "environments": [
     {
       "environmentCode": "dev",
-      "resourceGroupType": "dev",
       "pipelines": [ { "purpose": "infra",
       $script:ValidIdentity,
       "githubEnvironment": { "name": "dev", "protectionRules": { "deploymentBranchPolicy": { "branches": ["main"] } } }
@@ -263,11 +258,10 @@ Describe 'Set-PlatformGitHubEnvironment' {
         @"
 {
   "templateVersion": "2.0.0",
-  "resourceGroups": [{ "type": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }],
+  "resourceGroups": [{ "environmentCode": "dev", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }],
   "environments": [
     {
       "environmentCode": "dev",
-      "resourceGroupType": "dev",
       "pipelines": [
       { "purpose": "infra", $script:ValidIdentity, $script:ValidGitHubEnvironment },
       { "purpose": "workload", $script:ValidWorkloadIdentity, $script:ValidWorkloadGitHubEnvironment }
@@ -291,7 +285,6 @@ Describe 'Set-PlatformGitHubEnvironment' {
   "environments": [
     {
       "environmentCode": "dev",
-      "resourceGroupType": "dev",
       "pipelines": [
       { "purpose": "infra", $script:ValidIdentity, $script:ValidGitHubEnvironment },
       { "purpose": "infra", $script:ValidWorkloadIdentity, $script:ValidWorkloadGitHubEnvironment }
@@ -315,7 +308,6 @@ Describe 'Set-PlatformGitHubEnvironment' {
   "environments": [
     {
       "environmentCode": "dev",
-      "resourceGroupType": "dev",
       "pipelines": [
       { "purpose": "infra", $script:ValidIdentity, $script:ValidGitHubEnvironment },
       { "purpose": "workload", $script:ValidIdentity, $script:ValidWorkloadGitHubEnvironment }
@@ -339,7 +331,6 @@ Describe 'Set-PlatformGitHubEnvironment' {
   "environments": [
     {
       "environmentCode": "dev",
-      "resourceGroupType": "dev",
       "pipelines": [
       { "purpose": "infra", $script:ValidIdentity, $script:ValidGitHubEnvironment },
       { "purpose": "workload", $script:ValidWorkloadIdentity, $script:ValidGitHubEnvironment }
@@ -363,7 +354,6 @@ Describe 'Set-PlatformGitHubEnvironment' {
   "environments": [
     {
       "environmentCode": "dev",
-      "resourceGroupType": "dev",
       "pipelines": [
       { $script:ValidIdentity, $script:ValidGitHubEnvironment }
       ]
@@ -389,12 +379,11 @@ Describe 'Set-PlatformGitHubEnvironment' {
 {
   "templateVersion": "1.1.0",
   "resourceGroups": [
-    { "type": "prd", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }
+    { "environmentCode": "prd", "name": "rg-does-not-exist-msckite-tests-zzz", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }
   ],
   "environments": [
     {
       "environmentCode": "prd",
-      "resourceGroupType": "prd",
       "pipelines": [ { "purpose": "infra",
       $script:ValidIdentity,
       "githubEnvironment": { "name": "prd-infra", "protectionRules": $ProtectionRules, "secrets": [], "variables": [] }

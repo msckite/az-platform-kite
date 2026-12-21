@@ -1,13 +1,14 @@
 {
   "$schema": "https://raw.githubusercontent.com/msckite/az-platform-kite/refs/heads/main/schemas/resource-groups.schema.json",
-  "templateVersion": "4.0.0",
+  "templateVersion": "5.0.0",
   // Phase 1: Azure resource groups are created first, independently of security groups, environments, identities, and GitHub environments.
+  // Every resource group has the "environmentCode" of the environment that deploys into it, unique in this file: every environment has one resource group.
   // Every resource group names the Azure subscription it lives in with "subscriptionId" (a GUID, or a placeholder). Environments, their identities and
   // "${subscriptionId}" in GitHub environment secrets follow the subscription of their resource group. Use the same subscription on all of them to run in one subscription.
   "resourceGroups": [
     {
       // Hosts the identity that runs the platform provisioning pipeline itself.
-      "type": "platform",
+      "environmentCode": "platform",
       "name": "rg-${serviceShort}${uniqueId}-platform-${regionCode}",
       "location": "${location}",
       "subscriptionId": "",
@@ -22,7 +23,7 @@
       }
     },
     {
-      "type": "dev",
+      "environmentCode": "dev",
       "name": "rg-${serviceShort}${uniqueId}-dev-${regionCode}",
       "location": "${location}",
       "subscriptionId": "",
@@ -37,7 +38,7 @@
       }
     },
     {
-      "type": "stg",
+      "environmentCode": "stg",
       "name": "rg-${serviceShort}${uniqueId}-stg-${regionCode}",
       "location": "${location}",
       "subscriptionId": "",
@@ -52,7 +53,7 @@
       }
     },
     {
-      "type": "prd",
+      "environmentCode": "prd",
       "name": "rg-${serviceShort}${uniqueId}-prd-${regionCode}",
       "location": "${location}",
       "subscriptionId": "",
