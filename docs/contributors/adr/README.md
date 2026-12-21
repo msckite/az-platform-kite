@@ -20,3 +20,4 @@ area, and add a new one when you make a decision others would otherwise revisit.
 | [0006](./0006-set-platform-hands-phase-results-in-memory.md) | Set-Platform hands phase results over in memory | Accepted |
 | [0007](./0007-production-deploys-from-main-only.md) | Production deploys from main only | Accepted |
 | [0008](./0008-subscription-per-resource-group.md) | A resource group declares its own subscription | Accepted |
+| [0009](./0009-resource-group-is-identified-by-environment-code.md) | A resource group is identified by its environment code | Accepted |

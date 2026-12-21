@@ -29,7 +29,7 @@ on the subscription, and a `platform-plan` identity, that nothing uses:
 
 | File in `config/platform/` | Remove |
 | --- | --- |
-| `resource-groups.jsonc` | The resource group with `"type": "platform"`. |
+| `resource-groups.jsonc` | The resource group with `"environmentCode": "platform"`. |
 | `environments.jsonc` | The two environments with `"environmentCode": "platform"`. |
 
 Either way the phases work on the one repository named by `sourceControl.owner` and
