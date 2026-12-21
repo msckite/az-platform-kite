@@ -177,9 +177,9 @@ HelpMessage: ''
 
 ### -ResourceGroupsConfigPath
 
-Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `resourceGroupType` references.
+Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `environmentCode` references.
 Defaults to `config/platform/resource-groups.jsonc`.
-Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `resourceGroupType` references.
+Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `environmentCode` references.
 Defaults to `config/platform/resource-groups.jsonc`.
 
 ```yaml

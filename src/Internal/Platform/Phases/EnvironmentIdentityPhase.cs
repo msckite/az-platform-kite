@@ -15,7 +15,7 @@ namespace MSCKite.Azure.Platform.Internal.Platform.Phases
             PSCmdlet cmdlet,
             GlobalConfig globalConfig,
             List<PlatformEnvironmentConfig> environmentConfigs,
-            Dictionary<string, AzureResourceGroupInfo> resourceGroupsByType,
+            Dictionary<string, AzureResourceGroupInfo> resourceGroupsByEnvironmentCode,
             GitHubRepositoryInfo githubRepository)
         {
             var globalPlaceholders = globalConfig.ToPlaceholderMap();
@@ -29,7 +29,7 @@ namespace MSCKite.Azure.Platform.Internal.Platform.Phases
                     ["environmentCode"] = config.EnvironmentCode
                 };
 
-                if (!resourceGroupsByType.TryGetValue(config.ResourceGroupType, out var resourceGroup))
+                if (!resourceGroupsByEnvironmentCode.TryGetValue(config.EnvironmentCode, out var resourceGroup))
                 {
                     // Missing resource group was already reported by PlatformResourceGroupResolver
                     continue;
@@ -51,7 +51,7 @@ namespace MSCKite.Azure.Platform.Internal.Platform.Phases
                         continue;
                     }
 
-                    SyncRoleAssignments(cmdlet, actionResult, pipeline.UserAssignedIdentity, resourceGroupsByType, placeholders);
+                    SyncRoleAssignments(cmdlet, actionResult, pipeline.UserAssignedIdentity, resourceGroupsByEnvironmentCode, placeholders);
                     items.Add(actionResult);
                 }
             }
@@ -255,12 +255,12 @@ namespace MSCKite.Azure.Platform.Internal.Platform.Phases
             PSCmdlet cmdlet,
             PlatformEnvironmentIdentityActionResult actionResult,
             PlatformUserAssignedIdentityConfig identityConfig,
-            Dictionary<string, AzureResourceGroupInfo> resourceGroupsByType,
+            Dictionary<string, AzureResourceGroupInfo> resourceGroupsByEnvironmentCode,
             Dictionary<string, string> placeholders)
         {
             foreach (var roleAssignment in identityConfig.RoleAssignments)
             {
-                if (!PlatformResourceGroupResolver.TryResolveRoleAssignmentScope(roleAssignment, resourceGroupsByType, out var scope))
+                if (!PlatformResourceGroupResolver.TryResolveRoleAssignmentScope(roleAssignment, resourceGroupsByEnvironmentCode, out var scope))
                 {
                     // Missing scope was already reported by PlatformResourceGroupResolver
                     continue;

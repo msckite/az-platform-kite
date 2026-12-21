@@ -134,9 +134,9 @@ HelpMessage: ''
 
 ### -ResourceGroupsConfigPath
 
-Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `resourceGroupType` references.
+Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `environmentCode` references.
 Defaults to `config/platform/resource-groups.jsonc`.
-Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `resourceGroupType` references.
+Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `environmentCode` references.
 Defaults to `config/platform/resource-groups.jsonc`.
 
 ```yaml
@@ -195,7 +195,7 @@ You can pipe the global config path or platform config path to this cmdlet by pr
 
 ### MSCKite.Azure.Platform.Models.PlatformResourceGroupActionResult
 
-Emitted once processing finishes (the default). Has the Type, Name, Location, SubscriptionId,
+Emitted once processing finishes (the default). Has the EnvironmentCode, Name, Location, SubscriptionId,
 ResourceId, Tags, and Action of the resource group. Actions are `Created`, `Updated`, or `Unchanged`; `-WhatIf` returns
 `WouldCreate` or `WouldUpdate` instead of applying a mutation. For `WouldCreate`, ResourceId is the
 id the resource group will get once it is created.

@@ -36,13 +36,13 @@ namespace MSCKite.Azure.Platform.Internal.Platform.Phases
                 }
                 catch (InvalidOperationException ex)
                 {
-                    cmdlet.WritePhaseError(new ErrorRecord(ex, "PlatformResourceGroupUnresolvedPlaceholder", ErrorCategory.InvalidData, config.Type));
+                    cmdlet.WritePhaseError(new ErrorRecord(ex, "PlatformResourceGroupUnresolvedPlaceholder", ErrorCategory.InvalidData, config.EnvironmentCode));
                     continue;
                 }
 
                 using (AzureContextHelper.UseSubscription(cmdlet, subscriptionId))
                 {
-                    cmdlet.WriteVerbose($"Resource group '{config.Type}': checking for '{name}'.");
+                    cmdlet.WriteVerbose($"Resource group '{config.EnvironmentCode}': checking for '{name}'.");
                     var existing = AzureResourceGroupHelper.Get(cmdlet, name);
 
                     if (existing == null)
@@ -52,7 +52,7 @@ namespace MSCKite.Azure.Platform.Internal.Platform.Phases
                         {
                             items.Add(new PlatformResourceGroupActionResult
                             {
-                                Type = config.Type,
+                                EnvironmentCode = config.EnvironmentCode,
                                 SubscriptionId = subscriptionId,
                                 Name = name,
                                 Location = location,
@@ -76,7 +76,7 @@ namespace MSCKite.Azure.Platform.Internal.Platform.Phases
                         cmdlet.WriteVerbose($"Resource group '{name}' created and confirmed readable.");
                         items.Add(new PlatformResourceGroupActionResult
                         {
-                            Type = config.Type,
+                            EnvironmentCode = config.EnvironmentCode,
                             SubscriptionId = subscriptionId,
                             Name = created.Name,
                             Location = created.Location,
@@ -99,7 +99,7 @@ namespace MSCKite.Azure.Platform.Internal.Platform.Phases
                         cmdlet.WriteVerbose($"Resource group '{name}' tags already match the configured values; nothing to do.");
                         items.Add(new PlatformResourceGroupActionResult
                         {
-                            Type = config.Type,
+                            EnvironmentCode = config.EnvironmentCode,
                             SubscriptionId = subscriptionId,
                             Name = existing.Name,
                             Location = existing.Location,
@@ -115,7 +115,7 @@ namespace MSCKite.Azure.Platform.Internal.Platform.Phases
                     {
                         items.Add(new PlatformResourceGroupActionResult
                         {
-                            Type = config.Type,
+                            EnvironmentCode = config.EnvironmentCode,
                             SubscriptionId = subscriptionId,
                             Name = existing.Name,
                             Location = existing.Location,
@@ -130,7 +130,7 @@ namespace MSCKite.Azure.Platform.Internal.Platform.Phases
                     AzureResourceGroupHelper.UpdateTags(cmdlet, name, tags);
                     items.Add(new PlatformResourceGroupActionResult
                     {
-                        Type = config.Type,
+                        EnvironmentCode = config.EnvironmentCode,
                         SubscriptionId = subscriptionId,
                         Name = existing.Name,
                         Location = existing.Location,

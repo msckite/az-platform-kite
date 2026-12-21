@@ -129,22 +129,22 @@ function Edit-SetupConfig {
     $resourceGroupsPath = Join-Path $ConfigFolder 'platform/resource-groups.jsonc'
     $resourceGroups = Get-Content -Path $resourceGroupsPath -Raw | ConvertFrom-Json
     foreach ($group in $resourceGroups.resourceGroups) {
-        $group.subscriptionId = Get-SandboxSubscriptionId -ResourceGroupType $group.type
+        $group.subscriptionId = Get-SandboxSubscriptionId -EnvironmentCode $group.environmentCode
     }
     $resourceGroups | ConvertTo-Json -Depth 10 | Set-Content -Path $resourceGroupsPath -Encoding utf8NoBOM
 
     # The platform identities manage every subscription, so each gets the roles it has on the platform subscription on
-    # the other subscriptions too: one resource group type per other subscription, none with a single subscription
-    $platformSubscription = Get-SandboxSubscriptionId -ResourceGroupType 'platform'
-    $otherTypes = @($resourceGroups.resourceGroups | Where-Object { $_.subscriptionId -ne $platformSubscription } |
-            Group-Object -Property subscriptionId | ForEach-Object { $_.Group[0].type })
+    # the other subscriptions too: one environment code per other subscription, none with a single subscription
+    $platformSubscription = Get-SandboxSubscriptionId -EnvironmentCode 'platform'
+    $otherCodes = @($resourceGroups.resourceGroups | Where-Object { $_.subscriptionId -ne $platformSubscription } |
+            Group-Object -Property subscriptionId | ForEach-Object { $_.Group[0].environmentCode })
     $environmentsPath = Join-Path $ConfigFolder 'platform/environments.jsonc'
     $environments = Get-Content -Path $environmentsPath -Raw | ConvertFrom-Json
     foreach ($environment in $environments.environments | Where-Object { $_.environmentCode -eq 'platform' }) {
         foreach ($identity in $environment.pipelines.userAssignedIdentity) {
-            $onOthers = foreach ($groupType in $otherTypes) {
+            $onOthers = foreach ($otherCode in $otherCodes) {
                 $identity.roleAssignments | Where-Object { $_.scope -eq 'subscription' } |
-                    ForEach-Object { [pscustomobject]@{ role = $_.role; resourceGroupType = $groupType; scope = 'subscription' } }
+                    ForEach-Object { [pscustomobject]@{ role = $_.role; environmentCode = $otherCode; scope = 'subscription' } }
             }
             $identity.roleAssignments = @($identity.roleAssignments) + @($onOthers)
         }

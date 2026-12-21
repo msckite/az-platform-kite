@@ -40,8 +40,9 @@ computed from the live repository (the owner's and repository's numeric ids, per
 immutable subject claim format), and finally assigns any role from `roleAssignments` that the
 identity doesn't already hold; existing role assignments outside this list are never removed.
 
-Every `resourceGroupType` referenced by a role assignment must already exist, so
-`Set-PlatformResourceGroup` must be run first. A role assignment can also set `scope` to
+The resource group of each environment, and of every `environmentCode` a role assignment names, must
+already exist, so `Set-PlatformResourceGroup` must be run first. A role assignment applies to the
+resource group of its own environment unless it sets `environmentCode`. It can also set `scope` to
 `subscription` to assign on the subscription that its resource group lives in, rather than on the
 resource group itself. Reading
 the live repository requires the GitHub CLI (`gh`) to be installed and signed in.
@@ -177,9 +178,9 @@ HelpMessage: ''
 
 ### -ResourceGroupsConfigPath
 
-Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `resourceGroupType` references.
+Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `environmentCode` references.
 Defaults to `config/platform/resource-groups.jsonc`.
-Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `resourceGroupType` references.
+Path to the resource-groups.jsonc file whose `resourceGroups` array is provisioned or, in later phases, used to resolve `environmentCode` references.
 Defaults to `config/platform/resource-groups.jsonc`.
 
 ```yaml

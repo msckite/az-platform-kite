@@ -275,12 +275,12 @@ function Get-SandboxFile {
 
 # The subscription a resource group of the sandbox lives in
 function Get-SandboxSubscriptionId {
-    param([string]$ResourceGroupType)
+    param([string]$EnvironmentCode)
 
     if ($script:SandboxSubscriptionLayout -eq 'single') { return $script:SandboxSubscriptionId.prd }
-    $key = if ($ResourceGroupType -eq 'stg') { 'dev' } else { $ResourceGroupType }
+    $key = if ($EnvironmentCode -eq 'stg') { 'dev' } else { $EnvironmentCode }
     $id = $script:SandboxSubscriptionId[$key]
-    if (-not $id) { throw "Resource group '$ResourceGroupType' has no sandbox subscription. Choose from: $($script:SandboxSubscriptionId.Keys -join ', ')" }
+    if (-not $id) { throw "The resource group of environment '$EnvironmentCode' has no sandbox subscription. Choose from: $($script:SandboxSubscriptionId.Keys -join ', ')" }
     return $id
 }
 
@@ -408,8 +408,8 @@ function Get-SandboxPipeline {
 
     foreach ($environment in $Context.Environments.environments) {
         # An environment follows the subscription of its resource group
-        $group = $Context.ResourceGroups | Where-Object { $_.type -eq $environment.resourceGroupType }
-        $subscriptionId = if ($group.subscriptionId) { $group.subscriptionId } else { Get-SandboxSubscriptionId -ResourceGroupType $environment.resourceGroupType }
+        $group = $Context.ResourceGroups | Where-Object { $_.environmentCode -eq $environment.environmentCode }
+        $subscriptionId = if ($group.subscriptionId) { $group.subscriptionId } else { Get-SandboxSubscriptionId -EnvironmentCode $environment.environmentCode }
 
         foreach ($pipeline in $environment.pipelines) {
             $github = $pipeline.githubEnvironment
@@ -424,15 +424,14 @@ function Get-SandboxPipeline {
             }
 
             [pscustomobject]@{
-                EnvironmentCode   = $environment.environmentCode
-                ResourceGroupType = $environment.resourceGroupType
-                SubscriptionId    = $subscriptionId
-                Name              = Expand-Placeholder -Value $github.name -Global $Context.Global -EnvironmentCode $environment.environmentCode
-                Branches          = @($policy.branches | Where-Object { $_ })
-                Tags              = @($policy.tags | Where-Object { $_ })
-                Secrets           = $secrets
-                Variables         = $variables
-                Identity          = $pipeline.userAssignedIdentity
+                EnvironmentCode = $environment.environmentCode
+                SubscriptionId  = $subscriptionId
+                Name            = Expand-Placeholder -Value $github.name -Global $Context.Global -EnvironmentCode $environment.environmentCode
+                Branches        = @($policy.branches | Where-Object { $_ })
+                Tags            = @($policy.tags | Where-Object { $_ })
+                Secrets         = $secrets
+                Variables       = $variables
+                Identity        = $pipeline.userAssignedIdentity
             }
         }
     }

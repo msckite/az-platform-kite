@@ -29,7 +29,7 @@ Replace the single file with a `config/platform/` folder of three files, one per
 
 - Each file keeps `$schema` and `templateVersion` and gets its own schema in `schemas/`, versioned
   like the existing pairs. The `${placeholder}` tokens and the cross-file references by
-  `resourceGroupType` keep their current meaning.
+  `environmentCode` keep their current meaning.
 - Each cmdlet's `-PlatformConfigPath` is replaced by one path parameter per file it reads, with
   defaults under `config/platform/`.
 - This is a breaking change to the configuration contract, so the templates and schemas move to
@@ -72,8 +72,8 @@ Replace the single file with a `config/platform/` folder of three files, one per
   the per-environment names, role assignments and variables, which differ on purpose.
 - The schema can no longer require `issuer`, `subjectType`, `audiences`, `secrets` or `variables`
   on an environment, because a default may supply them. A missing value is reported by the
-  cmdlets when the file is loaded, not by schema validation.- References between files (`resourceGroupType`) can no longer be seen in one view, so validation
-  must report a dangling type with the file name.
+  cmdlets when the file is loaded, not by schema validation.- References between files (`environmentCode`) can no longer be seen in one view, so validation
+  must report a dangling code with the file name.
 - More moving parts: three schemas, three entries in the `Test-PlatformTemplate` pairs of
   `platform-validate.yml`, the `manifest.jsonc` destinations, the `paths:` triggers of
   `platform-ci.yml` and `platform-cd.yml`, the help, the tests and the documentation all change.

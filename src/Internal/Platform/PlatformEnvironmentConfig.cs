@@ -9,8 +9,6 @@ namespace MSCKite.Azure.Platform.Internal.Platform
 
         internal string EnvironmentCode { get; set; }
 
-        internal string ResourceGroupType { get; set; }
-
         // Always at least one; each pairs an identity with the GitHub environment that receives its client id
         internal List<PlatformPipelineConfig> Pipelines { get; } = new List<PlatformPipelineConfig>();
     }

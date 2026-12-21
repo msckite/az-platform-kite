@@ -79,8 +79,8 @@ If you started from a full copy of the templates, remove these entries by hand:
 
 | File in `config/platform/` | Remove |
 | --- | --- |
-| `resource-groups.jsonc` | The resource group with `"type": "stg"`. |
+| `resource-groups.jsonc` | The resource group with `"environmentCode": "stg"`. |
 | `environments.jsonc` | The environment with `"environmentCode": "stg"`. |
-| `security-groups.jsonc` | Every role assignment with `"resourceGroupType": "stg"`. |
+| `security-groups.jsonc` | Every role assignment with `"environmentCode": "stg"`. |
 
 Also delete `iac/res/sample/params/stg.bicepparam`.

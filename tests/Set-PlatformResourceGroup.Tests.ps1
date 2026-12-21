@@ -73,7 +73,7 @@ Describe 'Set-PlatformResourceGroup' {
         { Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform } | Should -Throw '*templateVersion*'
     }
 
-    It 'throws on a duplicate resource group type' {
+    It 'throws on a duplicate resource group environmentCode' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-dup.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
@@ -81,29 +81,29 @@ Describe 'Set-PlatformResourceGroup' {
 {
   "templateVersion": "1.0.0",
   "resourceGroups": [
-    { "type": "dev", "name": "rg-dev", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" },
-    { "type": "dev", "name": "rg-dev2", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }
+    { "environmentCode": "dev", "name": "rg-dev", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" },
+    { "environmentCode": "dev", "name": "rg-dev2", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222" }
   ]
 }
 '@ | Set-Content -Path $platform
 
-        { Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform } | Should -Throw '*Duplicate resource group type*'
+        { Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform } | Should -Throw '*Duplicate resource group environmentCode*'
     }
 
-    It 'throws when a resource group still uses "id" instead of "type"' {
+    It 'throws when a resource group still uses "type" instead of "environmentCode"' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-oldid.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
-        '{"templateVersion":"4.0.0","resourceGroups":[{"id":"dev","name":"rg-dev","location":"westeurope","subscriptionId":"22222222-2222-2222-2222-222222222222"}]}' | Set-Content -Path $platform
+        '{"templateVersion":"5.0.0","resourceGroups":[{"type":"dev","name":"rg-dev","location":"westeurope","subscriptionId":"22222222-2222-2222-2222-222222222222"}]}' | Set-Content -Path $platform
 
-        { Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform } | Should -Throw '*non-empty "type"*'
+        { Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform } | Should -Throw '*non-empty "environmentCode"*'
     }
 
     It 'throws when a resource group is missing a name' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-noname.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
-        '{"templateVersion":"1.0.0","resourceGroups":[{"type":"dev","location":"westeurope"}]}' | Set-Content -Path $platform
+        '{"templateVersion":"1.0.0","resourceGroups":[{"environmentCode":"dev","location":"westeurope"}]}' | Set-Content -Path $platform
 
         { Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform } | Should -Throw '*must have a non-empty "name"*'
     }
@@ -112,7 +112,7 @@ Describe 'Set-PlatformResourceGroup' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-badplaceholder.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
-        '{"templateVersion":"1.0.0","resourceGroups":[{"type":"dev","name":"rg-${bogus}","location":"westeurope","subscriptionId":"22222222-2222-2222-2222-222222222222"}]}' | Set-Content -Path $platform
+        '{"templateVersion":"1.0.0","resourceGroups":[{"environmentCode":"dev","name":"rg-${bogus}","location":"westeurope","subscriptionId":"22222222-2222-2222-2222-222222222222"}]}' | Set-Content -Path $platform
 
         { Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -ErrorAction Stop } | Should -Throw '*Unresolved placeholder*bogus*'
     }
@@ -125,7 +125,7 @@ Describe 'Set-PlatformResourceGroup' {
 {
   "templateVersion": "1.0.0",
   "resourceGroups": [
-    { "type": "dev", "name": "rg-${uniqueId}${serviceShort}-dev", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222", "tags": { "owner": "${bogus}" } }
+    { "environmentCode": "dev", "name": "rg-${uniqueId}${serviceShort}-dev", "location": "westeurope", "subscriptionId": "22222222-2222-2222-2222-222222222222", "tags": { "owner": "${bogus}" } }
   ]
 }
 '@ | Set-Content -Path $platform
@@ -137,7 +137,7 @@ Describe 'Set-PlatformResourceGroup' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-whatif.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
-        '{"templateVersion":"1.0.0","resourceGroups":[{"type":"dev","name":"rg-${uniqueId}${serviceShort}-dev","location":"${location}","subscriptionId":"22222222-2222-2222-2222-222222222222","tags":{"service":"${serviceShort}"}}]}' | Set-Content -Path $platform
+        '{"templateVersion":"1.0.0","resourceGroups":[{"environmentCode":"dev","name":"rg-${uniqueId}${serviceShort}-dev","location":"${location}","subscriptionId":"22222222-2222-2222-2222-222222222222","tags":{"service":"${serviceShort}"}}]}' | Set-Content -Path $platform
 
         { Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform -WhatIf } | Should -Not -Throw
     }
@@ -149,7 +149,7 @@ Describe 'Set-PlatformResourceGroup' {
         $global = Join-Path $TestDrive 'global.jsonc'
         $platform = Join-Path $TestDrive 'platform-notsignedin.jsonc'
         $script:ValidGlobalConfig | Set-Content -Path $global
-        '{"templateVersion":"1.0.0","resourceGroups":[{"type":"dev","name":"rg-dev","location":"westeurope","subscriptionId":"22222222-2222-2222-2222-222222222222"}]}' | Set-Content -Path $platform
+        '{"templateVersion":"1.0.0","resourceGroups":[{"environmentCode":"dev","name":"rg-dev","location":"westeurope","subscriptionId":"22222222-2222-2222-2222-222222222222"}]}' | Set-Content -Path $platform
 
         { Set-PlatformResourceGroup -GlobalConfigPath $global -ResourceGroupsConfigPath $platform } | Should -Throw '*Not signed in to Azure*'
     }

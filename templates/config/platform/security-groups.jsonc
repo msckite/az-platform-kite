@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/msckite/az-platform-kite/refs/heads/main/schemas/security-groups.schema.json",
-  "templateVersion": "4.0.0",
+  "templateVersion": "5.0.0",
   // Phase 2: Entra security groups, created once and assigned RBAC roles against every resource group declared in resource-groups.jsonc.
   "securityGroups": [
     {
@@ -10,15 +10,15 @@
       "roleAssignments": [
         {
           "role": "Contributor",
-          "resourceGroupType": "dev"
+          "environmentCode": "dev"
         },
         {
           "role": "Contributor",
-          "resourceGroupType": "stg"
+          "environmentCode": "stg"
         },
         {
           "role": "Reader",
-          "resourceGroupType": "prd"
+          "environmentCode": "prd"
         }
       ]
     },
@@ -29,15 +29,15 @@
       "roleAssignments": [
         {
           "role": "Owner",
-          "resourceGroupType": "dev"
+          "environmentCode": "dev"
         },
         {
           "role": "Owner",
-          "resourceGroupType": "stg"
+          "environmentCode": "stg"
         },
         {
           "role": "Owner",
-          "resourceGroupType": "prd"
+          "environmentCode": "prd"
         }
       ]
     },
@@ -48,15 +48,15 @@
       "roleAssignments": [
         {
           "role": "Reader",
-          "resourceGroupType": "dev"
+          "environmentCode": "dev"
         },
         {
           "role": "Reader",
-          "resourceGroupType": "stg"
+          "environmentCode": "stg"
         },
         {
           "role": "Reader",
-          "resourceGroupType": "prd"
+          "environmentCode": "prd"
         }
       ]
     }

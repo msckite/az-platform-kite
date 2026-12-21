@@ -8,6 +8,7 @@ through the guides from the oldest to the newest. The newest guide is listed fir
 
 | From | To | Guide |
 | --- | --- | --- |
+| v7.0.x | v8.0.0 | [Upgrade path from v7.0.x to v8.0.0](./v7.0.x-to-v8.0.0.md) |
 | v6.0.x | v7.0.0 | [Upgrade path from v6.0.x to v7.0.0](./v6.0.x-to-v7.0.0.md) |
 | v5.1.x | v6.0.0 | [Upgrade path from v5.1.x to v6.0.0](./v5.1.x-to-v6.0.0.md) |
 | v4.0.x | v5.0.0 | [Upgrade path from v4.0.x to v5.0.0](./v4.0.x-to-v5.0.0.md) |
