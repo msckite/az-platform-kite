@@ -186,6 +186,8 @@ function Invoke-UpdateTest {
         return
     }
     foreach ($problem in $problems) { Add-Result -Status WARN -Check 'A real run would not start' -Detail $problem }
+    # The pipelines are copied for the sandbox's own branch strategy, not for the -BranchStrategy of setup
+    $script:SandboxBranchStrategy = $Context.Global.sourceControl.branchStrategy
     $pinned = $Context.Global.kiteVersion
     $change = if ($pinned -ceq $version) { "$version, unchanged" } else { "$pinned becomes $version" }
     Add-Result -Status INFO -Check 'Module version of the pipelines' -Detail $change
