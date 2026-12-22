@@ -126,9 +126,9 @@ means. Say which parts didn't run. Don't report a part as passed when its checks
   a configuration with the sandbox's `serviceShort` and the `release` branch strategy, so it refuses a `github` sandbox.
 - `update` runs this checkout's `Set-Platform` against the configuration on the sandbox's `main` and adds the status
   labels.
-- `update` merges what differs from the pipeline files `New-PlatformWorkflow` copies, including the sample code under
-  `iac` and `src`, overwriting changes made to those files in the sandbox. It never replaces the release-please
-  manifest or removes a file.
+- `update` merges what differs from the pipeline files `New-PlatformWorkflow` copies for the configuration's branch
+  strategy, including the sample code under `iac` and `src`, overwriting changes made to those files in the sandbox.
+  It never replaces the release-please manifest or removes a file.
 - Of the configuration, `update` changes only `kiteVersion` and the release in the `$schema` address of
   `global-config.jsonc`. Differences between `config/platform` and the templates are only reported.
 - The `update` pull request is a `chore`, so nothing is released: `release-flow` takes its changes to `prd`. A change
