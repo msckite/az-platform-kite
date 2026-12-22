@@ -23,7 +23,7 @@ The repository rulesets keep merging to `main` and creating `v*` tags for reposi
 - The agent account's GitHub CLI sign-in in the `kite-agent-gh` volume.
 - Claude Code managed settings from
   [managed-settings.json](../../.devcontainer/agent/managed-settings.json), which label the agent's
-  commits and pull requests as the MSCKite Agent. The project's `.claude/settings.json` turns that
+  commits and pull requests as the MSCKite Assistant. The project's `.claude/settings.json` turns that
   attribution off everywhere else.
 - The .NET SDK, PowerShell with the modules for the build and tests, Node.js and the GitHub CLI.
 - Claude Code, installed natively in `~/.local/bin` when the container is created. It updates itself,

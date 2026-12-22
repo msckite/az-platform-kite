@@ -1,7 +1,7 @@
 {
   "attribution": {
-    "commit": "Assisted-by: MSCKite Agent, powered by Claude Code",
-    "pr": "🤖 MSCKite Agent, powered by [Claude Code](https://claude.com/claude-code)",
+    "commit": "Assisted-by: MSCKite Assistant, powered by Claude Code",
+    "pr": "🤖 MSCKite Assistant, powered by [Claude Code](https://claude.com/claude-code)",
     "sessionUrl": false
   }
 }
