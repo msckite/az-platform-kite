@@ -66,8 +66,7 @@ Generates one identifier for each input object by binding its `Length` property.
 
 ### -Length
 
-Specifies the identifier length. The minimum length is 4, the maximum length is 12, and the default
-length is 8.
+Specifies the identifier length, from 4 to 12 characters. The default is 8.
 
 ```yaml
 Type: System.Int16
