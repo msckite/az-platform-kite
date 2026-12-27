@@ -49,6 +49,17 @@ next build fails (see [CONTRIBUTING.md](../../CONTRIBUTING.md#building-and-testi
 
 ## Recurring workflow
 
+Use PlatyPS 1.0.3, the version of the [help workflow](#update-the-help-with-a-workflow): another version
+can produce different output.
+
+```powershell
+Install-Module -Name Microsoft.PowerShell.PlatyPS -RequiredVersion 1.0.3 -Scope CurrentUser
+```
+
+PowerShell loads the newest installed version by itself. If you have a newer one, run
+`Import-Module Microsoft.PowerShell.PlatyPS -RequiredVersion 1.0.3` before `platyps.ps1`, also inside the
+`pwsh -NoProfile -Command` calls below.
+
 Follow this sequence whenever a cmdlet is added or changed:
 
 ```powershell
@@ -92,8 +103,8 @@ pull request that is already open. Don't commit to that branch: the next run ove
 help on `main` is up to date, the run does nothing, and an older pull request stays open until you
 close it.
 
-It uses PlatyPS 1.0.3, because another version can produce different output. Change the version in
-the workflow in its own pull request, together with the regenerated file.
+It uses PlatyPS 1.0.3. Change the version in the workflow and in this guide in its own pull request,
+together with the regenerated file.
 
 The pull request job runs in the environment `kite-agent-app`, which is limited to `main` and holds:
 
