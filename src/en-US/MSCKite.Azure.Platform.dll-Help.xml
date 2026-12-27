@@ -1809,8 +1809,7 @@ not contain special characters and is not suitable for passwords, secrets, or se
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="true (ByPropertyName)" position="Named" aliases="none">
         <maml:name>Length</maml:name>
         <maml:description>
-          <maml:para>Specifies the identifier length. The minimum length is 4, the maximum length is 12, and the default
-length is 8.</maml:para>
+          <maml:para>Specifies the identifier length, from 4 to 12 characters. The default is 8.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="true">System.Int16</command:parameterValue>
         <dev:type>
