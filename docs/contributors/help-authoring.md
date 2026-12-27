@@ -14,6 +14,7 @@ and is wrapped by [`platyps.ps1`](../../platyps.ps1) in this repository.
 ## Table of Contents
 - [Modes](#modes)
 - [Recurring workflow](#recurring-workflow)
+- [Update the help with a workflow](#update-the-help-with-a-workflow)
 - [Placeholders](#placeholders)
 - [File layout](#file-layout)
 
@@ -74,6 +75,34 @@ Invoke-psake ./build.ps1 -taskList Build
 
 Every step runs in the same terminal: the module is only ever imported by the short-lived `pwsh`
 processes in steps 2 and 3, so the build in step 7 never finds the DLL locked.
+
+## Update the help with a workflow
+
+The workflow [Update the compiled help](../../.github/workflows/update-help.yaml) regenerates
+`src/en-US/MSCKite.Azure.Platform.dll-Help.xml` from the Markdown on `main` and, when the file
+changes, opens a pull request as `msckite-agent[bot]`. It does not update the Markdown itself. Start it
+in the **Actions** tab, or with:
+
+```powershell
+gh workflow run update-help.yaml
+```
+
+The workflow rebuilds the branch `agent/update-help` on every run that finds a change, and updates the
+pull request that is already open. Don't commit to that branch: the next run overwrites it. When the
+help on `main` is up to date, the run does nothing, and an older pull request stays open until you
+close it.
+
+It uses PlatyPS 1.0.3, because another version can produce different output. Change the version in
+the workflow in its own pull request, together with the regenerated file.
+
+The pull request job runs in the environment `kite-agent-app`, which is limited to `main` and holds:
+
+| Name | Kind | Value |
+| --- | --- | --- |
+| `KITE_AGENT_CLIENT_ID` | Variable | Client ID of the MSCKite Agent App |
+| `KITE_AGENT_APP_KEY` | Secret | A private key of the App that is used only here, so it can be revoked on its own |
+
+The job asks for a token for this repository only, with write access to contents and pull requests.
 
 ## Placeholders
 
