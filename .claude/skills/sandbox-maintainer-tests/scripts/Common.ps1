@@ -8,8 +8,8 @@
 $script:SandboxRepository = 'msckite/az-platform-kite-sandbox'
 $script:SandboxSubscriptionId = [ordered]@{
     platform = 'fb806ddb-a9c8-4c23-ade6-4d35ba393dd7'
-    dev = '78bc1153-2aea-42f9-ad6a-54f5170a4c03'
-    prd = '02f3a45f-f2a6-4598-b9a3-0e5b8e8a056d'
+    dev      = '78bc1153-2aea-42f9-ad6a-54f5170a4c03'
+    prd      = '02f3a45f-f2a6-4598-b9a3-0e5b8e8a056d'
 }
 # What setup creates; Invoke-SandboxTest.ps1 sets both from its parameters
 $script:SandboxBranchStrategy = 'github'
