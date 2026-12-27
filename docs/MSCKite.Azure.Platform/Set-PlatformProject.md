@@ -4,12 +4,12 @@ external help file: MSCKite.Azure.Platform.dll-Help.xml
 HelpUri: ''
 Locale: en-NL
 Module Name: MSCKite.Azure.Platform
-ms.date: 11/25/2026
+ms.date: 12/27/2026
 PlatyPS schema version: 2024-05-01
-title: Set-Platform
+title: Set-PlatformProject
 ---
 
-# Set-Platform
+# Set-PlatformProject
 
 ## SYNOPSIS
 
@@ -20,11 +20,13 @@ Runs the four platform phases in order with one command, handing each phase's re
 ### __AllParameterSets
 
 ```
-Set-Platform [[-GlobalConfigPath] <string>] [[-PlatformConfigFolder] <string>] [-WhatIf] [-Confirm]
- [<CommonParameters>]
+Set-PlatformProject [[-GlobalConfigPath] <string>] [[-PlatformConfigFolder] <string>] [-WhatIf]
+ [-Confirm] [<CommonParameters>]
 ```
 
 ## ALIASES
+
+This cmdlet has the alias `Set-Platform`.
 
 ## DESCRIPTION
 
@@ -62,7 +64,7 @@ sign-in (`gh auth login`) that can manage environments, secrets and variables on
 ### Example 1 - Deploy the platform using the default config paths
 
 ```powershell
-Set-Platform
+Set-PlatformProject
 ```
 
 Runs all four phases from `config/global-config.jsonc` and the files in `config/platform/`.
@@ -70,7 +72,7 @@ Runs all four phases from `config/global-config.jsonc` and the files in `config/
 ### Example 2 - Preview the whole deployment
 
 ```powershell
-Set-Platform -WhatIf -Verbose
+Set-PlatformProject -WhatIf -Verbose
 ```
 
 Shows what each phase would change without changing anything, including on a subscription where
@@ -80,7 +82,7 @@ phases make.
 ### Example 3 - Check whether a run stopped early
 
 ```powershell
-$result = Set-Platform -GlobalConfigPath ./config/global-config.jsonc -PlatformConfigFolder ./config/platform
+$result = Set-PlatformProject -GlobalConfigPath ./config/global-config.jsonc -PlatformConfigFolder ./config/platform
 $result.StoppedAtPhase
 $result.PhasesWithErrors
 ```
@@ -205,7 +207,7 @@ cmdlets return them. A phase that didn't run has an empty list.
 ## NOTES
 
 The platform workflow templates keep running the four phase cmdlets as separate jobs, so phases 2
-and 3 run side by side and each job is its own deployment gate. Use `Set-Platform` to run the
+and 3 run side by side and each job is its own deployment gate. Use `Set-PlatformProject` to run the
 phases from your own computer.
 
 Granting Microsoft Graph permissions (`Grant-PlatformGraphPermission`) and adding

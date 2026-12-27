@@ -13,11 +13,12 @@ using MSCKite.Azure.Platform.Models;
 namespace MSCKite.Azure.Platform.Commands.Platform
 {
     // Runs the four platform phases in order and hands each phase's results to the next in memory, instead of reading them back from Azure
-    [Cmdlet(VerbsCommon.Set, "Platform", SupportsShouldProcess = true, ConfirmImpact = ConfirmImpact.Medium)]
+    [Cmdlet(VerbsCommon.Set, "PlatformProject", SupportsShouldProcess = true, ConfirmImpact = ConfirmImpact.Medium)]
+    [Alias("Set-Platform")]
     [OutputType(typeof(PlatformDeploymentResult))]
-    public class SetPlatform : PSCmdlet
+    public class SetPlatformProject : PSCmdlet
     {
-        private const string ProgressActivity = "Set-Platform";
+        private const string ProgressActivity = "Set-PlatformProject";
 
         private static readonly PowerShellModule[] RequiredModules = {
             new PowerShellModule("Az.Resources", "6.0"),
@@ -197,7 +198,7 @@ namespace MSCKite.Azure.Platform.Commands.Platform
         {
             result.PhasesWithErrors.Add(phaseName);
             result.StoppedAtPhase = phaseName;
-            WriteWarning($"Phase {phase} ({label}) reported errors, so the phases that depend on it did not run. Fix the errors above and run Set-Platform again.");
+            WriteWarning($"Phase {phase} ({label}) reported errors, so the phases that depend on it did not run. Fix the errors above and run Set-PlatformProject again.");
             CompleteProgress();
             WriteObject(result);
         }

@@ -1,6 +1,6 @@
 # Part 'update': applies this checkout to the existing sandbox. Dot-sourced by Invoke-SandboxTest.ps1.
 #
-# It runs Set-Platform from a local build against the configuration on the sandbox's main and adds the labels. The
+# It runs Set-PlatformProject from a local build against the configuration on the sandbox's main and adds the labels. The
 # pipeline files that differ from what New-PlatformWorkflow copies, and the pinned module version, reach main through a
 # pull request. The release-please manifest holds the released versions and is never replaced, no file is removed, and
 # the platform configuration is only compared.
@@ -200,7 +200,7 @@ function Invoke-UpdateTest {
         # One commit of main for the configuration, the comparison and the pull request
         $mainSha = (Invoke-SandboxApi -Path 'git/ref/heads/main').object.sha
         $tree = Get-SandboxTree -Sha $mainSha
-        # Set-Platform runs against what main says
+        # Set-PlatformProject runs against what main says
         foreach ($path in $tree.Keys | Where-Object { $_.StartsWith('config/') }) {
             $local = Join-Path $workFolder $path
             $null = New-Item -ItemType Directory -Path (Split-Path $local) -Force
@@ -208,10 +208,10 @@ function Invoke-UpdateTest {
         }
 
         if ($DryRun) {
-            if (-not (Test-SetPlatformRun -Session $session -Context $Context -Mode PreviewUpdate -Check 'Set-Platform -WhatIf previews the update')) { return }
+            if (-not (Test-SetPlatformRun -Session $session -Context $Context -Mode PreviewUpdate -Check 'Set-PlatformProject -WhatIf previews the update')) { return }
         } else {
-            if (-not (Test-SetPlatformRun -Session $session -Context $Context -Mode Update -Check 'Set-Platform updates the platform')) { return }
-            $null = Test-SetPlatformRun -Session $session -Context $Context -Mode Repeat -Check 'Set-Platform run again changes nothing'
+            if (-not (Test-SetPlatformRun -Session $session -Context $Context -Mode Update -Check 'Set-PlatformProject updates the platform')) { return }
+            $null = Test-SetPlatformRun -Session $session -Context $Context -Mode Repeat -Check 'Set-PlatformProject run again changes nothing'
             Test-SetupLabel -Session $session
         }
 

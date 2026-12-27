@@ -1,5 +1,5 @@
 <!-- omit from toc -->
-# 0006: Set-Platform hands phase results over in memory
+# 0006: Set-PlatformProject hands phase results over in memory
 
 - Status: Accepted
 - Date: 2026-11-25
@@ -24,15 +24,15 @@ See [issue #57](https://github.com/msckite/az-platform-kite/issues/57).
 
 ## Decision
 
-Add `Set-Platform`, a cmdlet in the module that runs the four phases in order and hands each
+Add `Set-PlatformProject`, a cmdlet in the module that runs the four phases in order and hands each
 phase's results to the next in memory.
 
 - The body of each phase cmdlet lives in an internal runner under `src/Internal/Platform/Phases/`.
-  The phase cmdlets and `Set-Platform` call the same runners, so a phase behaves the same either
+  The phase cmdlets and `Set-PlatformProject` call the same runners, so a phase behaves the same either
   way.
 - The phase cmdlets keep reading their inputs from Azure, and their parameters and output stay the
-  same. They do not accept results piped from the previous phase; only `Set-Platform` chains them.
-- `Set-Platform` loads every config file and checks the Azure context and the GitHub repository
+  same. They do not accept results piped from the previous phase; only `Set-PlatformProject` chains them.
+- `Set-PlatformProject` loads every config file and checks the Azure context and the GitHub repository
   before the first phase.
 - Under `-WhatIf`, a resource group that would be created gets the id it will have, and the
   `${clientId}` of an identity that would be created resolves to `(known after apply)`.
@@ -45,11 +45,11 @@ phase's results to the next in memory.
 - One command deploys or previews the whole platform, including a first deployment.
 - Phase results gained the fields the next phase needs: `ResourceId` on resource groups and
   `ResourceGroupName` on identities.
-- Runners report errors through `WritePhaseError`, which counts them so `Set-Platform` can tell
+- Runners report errors through `WritePhaseError`, which counts them so `Set-PlatformProject` can tell
   which phase failed. New error paths in a runner must use it instead of `WriteError`.
 - Two ways to run a phase means two paths to keep correct: a change to a phase's inputs must work
-  both with the values read from Azure and with the values handed over by `Set-Platform`.
+  both with the values read from Azure and with the values handed over by `Set-PlatformProject`.
 - A deployment that stops at a phase leaves the earlier phases applied. Every phase is idempotent,
-  so the fix is to correct the errors and run `Set-Platform` again.
+  so the fix is to correct the errors and run `Set-PlatformProject` again.
 - The workflow still runs phases 2 and 3 side by side with a deployment gate per job; switching it
-  to `Set-Platform` would lose both, so that stays a separate decision.
+  to `Set-PlatformProject` would lose both, so that stays a separate decision.

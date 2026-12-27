@@ -1,6 +1,6 @@
 # Part 'setup': creates the sandbox from nothing. Dot-sourced by Invoke-SandboxTest.ps1.
 #
-# It creates the repository, pushes a config set with a new uniqueId, sets up the platform with Set-Platform, protects
+# It creates the repository, pushes a config set with a new uniqueId, sets up the platform with Set-PlatformProject, protects
 # main, adds the labels and merges the pipelines through a pull request, then takes that change to prd as the first
 # releases. The cmdlets and templates come from this checkout; the pipelines install a released module.
 #
@@ -166,7 +166,7 @@ function Get-CommitFile {
     }
 }
 
-# One entry per thing Set-Platform reports an action for
+# One entry per thing Set-PlatformProject reports an action for
 function Get-SetupAction {
     param([object]$Result)
 
@@ -190,7 +190,7 @@ function Get-SetupAction {
     }
 }
 
-# Runs Set-Platform and judges its result. Mode says which actions are expected: 'Preview' only intended ones, 'Create'
+# Runs Set-PlatformProject and judges its result. Mode says which actions are expected: 'Preview' only intended ones, 'Create'
 # only new ones, 'Repeat' no changes. On an existing platform, 'Update' accepts any change and 'PreviewUpdate' any
 # intended one; both list the changes. Returns true when it passed
 function Test-SetPlatformRun {
@@ -414,15 +414,15 @@ function Invoke-SetupTest {
         Add-Result -Status INFO -Check 'uniqueId of the new sandbox' -Detail $uniqueId
 
         if ($DryRun) {
-            # Set-Platform reads the repository it targets, so it can only be previewed while one exists
+            # Set-PlatformProject reads the repository it targets, so it can only be previewed while one exists
             if ($target.Repository) {
-                $null = Test-SetPlatformRun -Session $session -Context $context -Mode Preview -Check 'Set-Platform -WhatIf previews the setup'
+                $null = Test-SetPlatformRun -Session $session -Context $context -Mode Preview -Check 'Set-PlatformProject -WhatIf previews the setup'
                 $own = [pscustomobject]@{ Own = "$script:SandboxServiceShort$uniqueId"; ConfiguredGroups = @() }
                 $resource = Get-SandboxResource -Target $own
                 $created = @($resource.ResourceGroups) + @($resource.EntraGroups.MailNickname) | Where-Object { $_ }
-                Test-Condition -Condition (-not $created) -Check 'Set-Platform -WhatIf creates nothing' -Detail ($created -join ', ')
+                Test-Condition -Condition (-not $created) -Check 'Set-PlatformProject -WhatIf creates nothing' -Detail ($created -join ', ')
             } else {
-                Add-Result -Status SKIP -Check 'Set-Platform -WhatIf' -Detail 'there is no repository to preview against'
+                Add-Result -Status SKIP -Check 'Set-PlatformProject -WhatIf' -Detail 'there is no repository to preview against'
             }
             $null = Get-SetupPipeline -Session $session
             Add-Result -Status SKIP -Check 'setup (dry run)' -Detail "would create $script:SandboxRepository, set up the platform with uniqueId prefix $script:SandboxServiceShort, protect main, add the labels, merge the pipelines and release them to prd"
@@ -449,8 +449,8 @@ function Invoke-SetupTest {
             return
         }
 
-        if (-not (Test-SetPlatformRun -Session $session -Context $context -Mode Create -Check 'Set-Platform creates the platform')) { return }
-        $null = Test-SetPlatformRun -Session $session -Context $context -Mode Repeat -Check 'Set-Platform run again changes nothing'
+        if (-not (Test-SetPlatformRun -Session $session -Context $context -Mode Create -Check 'Set-PlatformProject creates the platform')) { return }
+        $null = Test-SetPlatformRun -Session $session -Context $context -Mode Repeat -Check 'Set-PlatformProject run again changes nothing'
 
         Protect-SandboxBranch
         Add-Result -Status PASS -Check 'main requires pull requests'

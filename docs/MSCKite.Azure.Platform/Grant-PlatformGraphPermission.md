@@ -4,7 +4,7 @@ external help file: MSCKite.Azure.Platform.dll-Help.xml
 HelpUri: ''
 Locale: en-NL
 Module Name: MSCKite.Azure.Platform
-ms.date: 11/25/2026
+ms.date: 12/27/2026
 PlatyPS schema version: 2024-05-01
 title: Grant-PlatformGraphPermission
 ---
@@ -35,7 +35,7 @@ Entra groups through Microsoft Graph. That identity needs the Microsoft Graph ap
 `Group.Read.All`, and also `Group.ReadWrite.All` if the pipeline should create and change groups.
 This cmdlet grants those permissions to the identity's service principal.
 
-Run it by hand, after `Set-PlatformEnvironmentIdentity` (or `Set-Platform`) has created the
+Run it by hand, after `Set-PlatformEnvironmentIdentity` (or `Set-PlatformProject`) has created the
 identity. Granting Microsoft Graph application permissions takes the Application Administrator,
 Privileged Role Administrator, or Global Administrator directory role, and a pipeline identity
 should never hold that role. That is why the phase cmdlets never call this cmdlet.
@@ -70,15 +70,15 @@ Grant-PlatformGraphPermission -PrincipalId '00000000-0000-0000-0000-000000000000
 Add `Group.ReadWrite.All` only when the pipeline should create and change groups. Give the
 `platform-plan` identity `Group.Read.All` only.
 
-### Example 3 - Grant the permission to the identities straight from Set-Platform
+### Example 3 - Grant the permission to the identities straight from Set-PlatformProject
 
 ```powershell
-(Set-Platform -WhatIf).EnvironmentIdentities |
+(Set-PlatformProject -WhatIf).EnvironmentIdentities |
     Where-Object EnvironmentCode -EQ 'platform' |
     Grant-PlatformGraphPermission
 ```
 
-`Set-Platform -WhatIf` changes nothing and reports every existing identity with its `PrincipalId`,
+`Set-PlatformProject -WhatIf` changes nothing and reports every existing identity with its `PrincipalId`,
 which is piped to this cmdlet by property name. Both identities of the `platform` environment, for
 `platform` and `platform-plan`, get `Group.Read.All`.
 
@@ -132,7 +132,7 @@ HelpMessage: ''
 ### -PrincipalId
 
 The object id of the identity's service principal in Entra ID: the `PrincipalId` that
-`Set-PlatformEnvironmentIdentity` and `Set-Platform` report for the identity. It is not the client
+`Set-PlatformEnvironmentIdentity` and `Set-PlatformProject` report for the identity. It is not the client
 id.
 
 ```yaml
@@ -186,7 +186,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ### System.String
 
 You can pipe an object with a `PrincipalId` property to this cmdlet, such as the identity results of
-`Set-PlatformEnvironmentIdentity` or `Set-Platform`.
+`Set-PlatformEnvironmentIdentity` or `Set-PlatformProject`.
 
 ## OUTPUTS
 
@@ -211,4 +211,4 @@ for where this step fits.
 
 - [Set-PlatformEnvironmentIdentity](https://github.com/msckite/az-platform-kite/blob/main/docs/MSCKite.Azure.Platform/Set-PlatformEnvironmentIdentity.md)
 - [Set-PlatformSecurityGroup](https://github.com/msckite/az-platform-kite/blob/main/docs/MSCKite.Azure.Platform/Set-PlatformSecurityGroup.md)
-- [Set-Platform](https://github.com/msckite/az-platform-kite/blob/main/docs/MSCKite.Azure.Platform/Set-Platform.md)
+- [Set-PlatformProject](https://github.com/msckite/az-platform-kite/blob/main/docs/MSCKite.Azure.Platform/Set-PlatformProject.md)
