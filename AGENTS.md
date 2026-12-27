@@ -37,7 +37,7 @@ describes them. Where that document differs from this file, this file applies.
   `& ../az-platform-kite-agent/scripts/Start-Agent.ps1 -Repository az-platform-kite`. The App has no
   permission for workflows, so a human pushes changes to `.github/workflows`.
 - The [agent container](./docs/contributors/agent-container.md) signs in as the user account
-  `msckite-agent`.
+  `msckite-agent`. Its token has no permission for workflows either.
 
 The plugin is enabled in `.claude/settings.json`. Install it once for each clone:
 
