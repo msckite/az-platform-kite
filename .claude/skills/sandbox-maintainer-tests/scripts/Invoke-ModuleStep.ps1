@@ -33,7 +33,7 @@ param(
     [ValidateSet('github', 'release')]
     [string]$BranchStrategy = 'github',
 
-    # Runs Set-Platform with -WhatIf
+    # Runs Set-PlatformProject with -WhatIf
     [switch]$Preview
 )
 
@@ -50,7 +50,7 @@ $result = switch ($Step) {
         @{ UniqueId = New-RandomUniqueId; Config = $config }
     }
     'Platform' {
-        Set-Platform -WhatIf:$Preview -ErrorVariable stepErrors -WarningVariable stepWarnings
+        Set-PlatformProject -WhatIf:$Preview -ErrorVariable stepErrors -WarningVariable stepWarnings
     }
     'Workflow' {
         $output = Join-Path $WorkFolder 'pipelines'

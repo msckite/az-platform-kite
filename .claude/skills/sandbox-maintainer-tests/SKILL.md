@@ -44,8 +44,8 @@ which starts when the maintainer asks for it.
 
 Add `-DryRun` only when asked: `clean-up`, `setup`, `update`, `status-labels`, `release-flow`, `prd-lock` and `clone`
 then check their preconditions and change nothing in GitHub, Azure, Entra or the local clone. `clean-up` also lists everything it would
-delete. `setup` also builds the module, creates the config set locally, previews `Set-Platform` while a repository
-exists and copies the pipelines to a temporary folder. `update` also builds the module, previews `Set-Platform` and
+delete. `setup` also builds the module, creates the config set locally, previews `Set-PlatformProject` while a repository
+exists and copies the pipelines to a temporary folder. `update` also builds the module, previews `Set-PlatformProject` and
 lists the files it would merge. `e2e` does the dry run of `clean-up` while the repository exists, and of `setup`
 without one.
 
@@ -124,7 +124,7 @@ means. Say which parts didn't run. Don't report a part as passed when its checks
   earlier sandbox are stale afterwards.
 - `update` starts only without an active workflow run, an open or pending release and an `update/` branch, and only for
   a configuration with the sandbox's `serviceShort` and the `release` branch strategy, so it refuses a `github` sandbox.
-- `update` runs this checkout's `Set-Platform` against the configuration on the sandbox's `main` and adds the status
+- `update` runs this checkout's `Set-PlatformProject` against the configuration on the sandbox's `main` and adds the status
   labels.
 - `update` merges what differs from the pipeline files `New-PlatformWorkflow` copies for the configuration's branch
   strategy, including the sample code under `iac` and `src`, overwriting changes made to those files in the sandbox.

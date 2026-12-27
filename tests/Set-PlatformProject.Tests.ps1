@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 
-Describe 'Set-Platform' {
+Describe 'Set-PlatformProject' {
     BeforeAll {
         $modulePath = if ($env:MODULE_UNDER_TEST) {
             Convert-Path $env:MODULE_UNDER_TEST
@@ -129,7 +129,7 @@ Describe 'Set-Platform' {
 
             $errors = $null
             $warnings = $null
-            $result = Set-Platform -GlobalConfigPath $ConfigSet.GlobalConfigPath -PlatformConfigFolder $ConfigSet.PlatformConfigFolder -WhatIf `
+            $result = Set-PlatformProject -GlobalConfigPath $ConfigSet.GlobalConfigPath -PlatformConfigFolder $ConfigSet.PlatformConfigFolder -WhatIf `
                 -ErrorAction SilentlyContinue -ErrorVariable errors -WarningAction SilentlyContinue -WarningVariable warnings
 
             [PSCustomObject]@{
@@ -144,8 +144,12 @@ Describe 'Set-Platform' {
         Remove-Module MSCKite.Azure.Platform -ErrorAction SilentlyContinue
     }
 
+    It 'is also available as Set-Platform' {
+        (Get-Alias Set-Platform).ResolvedCommand.Name | Should -Be 'Set-PlatformProject'
+    }
+
     It 'is exported and supports -WhatIf and -Confirm' {
-        $command = Get-Command Set-Platform
+        $command = Get-Command Set-PlatformProject
 
         $command.Parameters.Keys | Should -Contain 'GlobalConfigPath'
         $command.Parameters.Keys | Should -Contain 'PlatformConfigFolder'
@@ -158,21 +162,21 @@ Describe 'Set-Platform' {
             $configSet = Initialize-TestConfigSet -Name 'missing-global'
             Remove-Item $configSet.GlobalConfigPath
 
-            { Set-Platform -GlobalConfigPath $configSet.GlobalConfigPath -PlatformConfigFolder $configSet.PlatformConfigFolder } | Should -Throw '*Global config file not found*'
+            { Set-PlatformProject -GlobalConfigPath $configSet.GlobalConfigPath -PlatformConfigFolder $configSet.PlatformConfigFolder } | Should -Throw '*Global config file not found*'
         }
 
         It 'names the platform config file that is missing' {
             $configSet = Initialize-TestConfigSet -Name 'missing-security-groups'
             Remove-Item (Join-Path $configSet.PlatformConfigFolder 'security-groups.jsonc')
 
-            { Set-Platform -GlobalConfigPath $configSet.GlobalConfigPath -PlatformConfigFolder $configSet.PlatformConfigFolder } | Should -Throw '*Config file not found*security-groups.jsonc*'
+            { Set-PlatformProject -GlobalConfigPath $configSet.GlobalConfigPath -PlatformConfigFolder $configSet.PlatformConfigFolder } | Should -Throw '*Config file not found*security-groups.jsonc*'
         }
 
         It 'loads every config file before changing anything' {
             $configSet = Initialize-TestConfigSet -Name 'invalid-environments'
             '{"templateVersion":"2.0.0"}' | Set-Content -Path (Join-Path $configSet.PlatformConfigFolder 'environments.jsonc')
 
-            { Set-Platform -GlobalConfigPath $configSet.GlobalConfigPath -PlatformConfigFolder $configSet.PlatformConfigFolder } | Should -Throw '*must contain an "environments" array*'
+            { Set-PlatformProject -GlobalConfigPath $configSet.GlobalConfigPath -PlatformConfigFolder $configSet.PlatformConfigFolder } | Should -Throw '*must contain an "environments" array*'
         }
 
         It 'throws when not signed in to Azure' {
@@ -180,7 +184,7 @@ Describe 'Set-Platform' {
             function Get-AzContext { }
             $configSet = Initialize-TestConfigSet -Name 'not-signed-in'
 
-            { Set-Platform -GlobalConfigPath $configSet.GlobalConfigPath -PlatformConfigFolder $configSet.PlatformConfigFolder } | Should -Throw '*Not signed in to Azure*'
+            { Set-PlatformProject -GlobalConfigPath $configSet.GlobalConfigPath -PlatformConfigFolder $configSet.PlatformConfigFolder } | Should -Throw '*Not signed in to Azure*'
         }
 
 
@@ -188,7 +192,7 @@ Describe 'Set-Platform' {
             $configSet = Initialize-TestConfigSet -Name 'repository-missing' `
                 -GlobalConfig ($script:ValidGlobalConfig -replace '"repository": "az-platform-kite"', '"repository": "does-not-exist-msckite-tests-zzz"')
 
-            { Set-Platform -GlobalConfigPath $configSet.GlobalConfigPath -PlatformConfigFolder $configSet.PlatformConfigFolder } | Should -Throw '*Failed to read repository*does-not-exist-msckite-tests-zzz*'
+            { Set-PlatformProject -GlobalConfigPath $configSet.GlobalConfigPath -PlatformConfigFolder $configSet.PlatformConfigFolder } | Should -Throw '*Failed to read repository*does-not-exist-msckite-tests-zzz*'
         }
     }
 
@@ -249,7 +253,7 @@ Describe 'Set-Platform' {
         It 'stops after phase 1, because every later phase needs the resource groups' {
             $run = Invoke-TestDeployment -ConfigSet (Initialize-TestConfigSet -Name 'phase1-error' -ResourceGroupName 'rg-${bogus}')
 
-            $run.Errors.FullyQualifiedErrorId | Should -Contain 'PlatformResourceGroupUnresolvedPlaceholder,MSCKite.Azure.Platform.Commands.Platform.SetPlatform'
+            $run.Errors.FullyQualifiedErrorId | Should -Contain 'PlatformResourceGroupUnresolvedPlaceholder,MSCKite.Azure.Platform.Commands.Platform.SetPlatformProject'
             $run.Warnings | Should -BeLike '*Phase 1 (resource groups) reported errors*'
             $run.Result.StoppedAtPhase | Should -Be 'ResourceGroups'
             $run.Result.PhasesWithErrors | Should -Be @('ResourceGroups')
@@ -261,7 +265,7 @@ Describe 'Set-Platform' {
         It 'continues after phase 2, because phases 3 and 4 do not need the security groups' {
             $run = Invoke-TestDeployment -ConfigSet (Initialize-TestConfigSet -Name 'phase2-error' -SecurityGroupDisplayName 'SG ${bogus}')
 
-            $run.Errors.FullyQualifiedErrorId | Should -Contain 'PlatformSecurityGroupUnresolvedPlaceholder,MSCKite.Azure.Platform.Commands.Platform.SetPlatform'
+            $run.Errors.FullyQualifiedErrorId | Should -Contain 'PlatformSecurityGroupUnresolvedPlaceholder,MSCKite.Azure.Platform.Commands.Platform.SetPlatformProject'
             $run.Result.StoppedAtPhase | Should -BeNullOrEmpty
             $run.Result.PhasesWithErrors | Should -Be @('SecurityGroups')
             $run.Result.EnvironmentIdentities | Should -HaveCount 1
@@ -271,7 +275,7 @@ Describe 'Set-Platform' {
         It 'stops after phase 3, because phase 4 needs the identities' {
             $run = Invoke-TestDeployment -ConfigSet (Initialize-TestConfigSet -Name 'phase3-error' -IdentityName 'id-${bogus}')
 
-            $run.Errors.FullyQualifiedErrorId | Should -Contain 'PlatformEnvironmentIdentityUnresolvedPlaceholder,MSCKite.Azure.Platform.Commands.Platform.SetPlatform'
+            $run.Errors.FullyQualifiedErrorId | Should -Contain 'PlatformEnvironmentIdentityUnresolvedPlaceholder,MSCKite.Azure.Platform.Commands.Platform.SetPlatformProject'
             $run.Warnings | Should -BeLike '*Phase 3 (environment identities) reported errors*'
             $run.Result.StoppedAtPhase | Should -Be 'EnvironmentIdentities'
             $run.Result.PhasesWithErrors | Should -Be @('EnvironmentIdentities')

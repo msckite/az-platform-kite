@@ -24,7 +24,7 @@ Scaffold the configuration to match your choice (see the
 [README](../../../README.md#staged-platform-setup)): `New-PlatformConfigStructure -PlatformWorkflow`
 keeps the `platform` and `platform-plan` entries, and without the switch they are left out. If you run
 the phases from your computer and started from a full copy of the templates, remove these entries by
-hand, otherwise `Set-Platform` creates an identity with `Contributor` and `User Access Administrator`
+hand, otherwise `Set-PlatformProject` creates an identity with `Contributor` and `User Access Administrator`
 on the subscription, and a `platform-plan` identity, that nothing uses:
 
 | File in `config/platform/` | Remove |
@@ -71,7 +71,7 @@ environment, but GitHub will not give the `platform` environment's token or secr
 ## One-time setup
 
 Do these once, after you ran the four phases from your computer for the first time, with
-`Set-Platform` or one phase cmdlet at a time.
+`Set-PlatformProject` or one phase cmdlet at a time.
 
 1. **Allow the platform identity to read Entra groups.** The security group phase reads groups, so
    the `platform` identity needs the Microsoft Graph permission `Group.Read.All`. Add

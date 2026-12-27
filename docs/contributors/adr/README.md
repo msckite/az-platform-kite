@@ -17,7 +17,7 @@ area, and add a new one when you make a decision others would otherwise revisit.
 | [0003](./0003-platform-workflow-is-optional.md) | The platform workflow is optional and stays in the configured repository | Accepted |
 | [0004](./0004-consumers-own-their-bicep-and-use-avm.md) | Consumers own their Bicep and use Azure Verified Modules | Accepted |
 | [0005](./0005-split-platform-config-by-phase.md) | Split platform-config.jsonc into per-phase files with defaults and pipelines | Accepted |
-| [0006](./0006-set-platform-hands-phase-results-in-memory.md) | Set-Platform hands phase results over in memory | Accepted |
+| [0006](./0006-set-platformproject-hands-phase-results-in-memory.md) | Set-PlatformProject hands phase results over in memory | Accepted |
 | [0007](./0007-production-deploys-from-main-only.md) | Production deploys from main only | Accepted |
 | [0008](./0008-subscription-per-resource-group.md) | A resource group declares its own subscription | Accepted |
 | [0009](./0009-resource-group-is-identified-by-environment-code.md) | A resource group is identified by its environment code | Accepted |

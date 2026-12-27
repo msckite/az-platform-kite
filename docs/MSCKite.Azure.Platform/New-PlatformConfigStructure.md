@@ -41,7 +41,7 @@ installs exactly that module version, so a newer Kite release only reaches the p
 
 When the input folder has a `platform` folder, the cmdlet also copies `resource-groups.jsonc`,
 `security-groups.jsonc` and `environments.jsonc` from it into `platform` below the output folder.
-It leaves out the entries the setup does not use, so `Set-Platform` creates no idle resources:
+It leaves out the entries the setup does not use, so `Set-PlatformProject` creates no idle resources:
 everything for `stg` unless the branch strategy is `release`, and the `platform` and `platform-plan`
 entries unless `-PlatformWorkflow` is specified. The entries that remain are copied unchanged,
 comments included.

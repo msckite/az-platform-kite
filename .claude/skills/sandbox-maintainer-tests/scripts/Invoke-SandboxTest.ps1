@@ -11,7 +11,7 @@
                 Deleting the repository stays a manual step. Not part of all.
     - setup     Creates the sandbox from nothing: repository, configuration, platform, labels and pipelines from this
                 checkout, and releases them to prd. Not part of all.
-    - update    Applies this checkout to the existing sandbox: Set-Platform, labels, and the changed pipeline files
+    - update    Applies this checkout to the existing sandbox: Set-PlatformProject, labels, and the changed pipeline files
                 and module version through a pull request. Not part of all.
     - verify    Read-only comparison of the sandbox repository, Azure and Entra with the sandbox configuration.
     - status-labels
@@ -39,8 +39,8 @@
 .PARAMETER DryRun
     For clean-up, setup, update, status-labels, release-flow, prd-lock and clone: check the preconditions and report what would
     be created, changed or deleted, without changing anything in GitHub, Azure or Entra. setup also builds the module,
-    creates the config set locally, previews Set-Platform while a repository exists and copies the pipelines to a
-    temporary folder. update also builds the module, previews Set-Platform and lists the files it would merge. e2e does
+    creates the config set locally, previews Set-PlatformProject while a repository exists and copies the pipelines to a
+    temporary folder. update also builds the module, previews Set-PlatformProject and lists the files it would merge. e2e does
     the dry run of clean-up while the repository exists, and of setup without one.
 
 .PARAMETER BranchStrategy

@@ -72,7 +72,7 @@ Artifact and log retention**, 90 days by default).
 GitHub Flow deploys to `dev` and `prd` only. Scaffold the configuration with
 `New-PlatformConfigStructure -BranchStrategy github`, as described in the
 [README](../../../README.md#staged-platform-setup), and it leaves out everything for `stg`, so
-`Set-Platform` creates no idle resource group, identities, role assignments or GitHub environments.
+`Set-PlatformProject` creates no idle resource group, identities, role assignments or GitHub environments.
 `New-PlatformWorkflow` copies no `params/stg.bicepparam` either.
 
 If you started from a full copy of the templates, remove these entries by hand:

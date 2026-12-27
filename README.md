@@ -273,11 +273,11 @@ Set `-BranchStrategy` to `github` (GitHub Flow) or `release` (Release Flow). The
 Then deploy the platform with one command:
 
 ```powershell
-Set-Platform -WhatIf # Preview every phase first
-Set-Platform         # Then apply them
+Set-PlatformProject -WhatIf # Preview every phase first
+Set-PlatformProject         # Then apply them
 ```
 
-`Set-Platform` checks your config set and your Azure and GitHub sign-ins before it changes anything, then runs the four provisioning phases in order and hands each phase's results to the next. It stops when a phase that later phases depend on reports errors. Add `-Verbose` to see detailed progress.
+`Set-PlatformProject` checks your config set and your Azure and GitHub sign-ins before it changes anything, then runs the four provisioning phases in order and hands each phase's results to the next. It stops when a phase that later phases depend on reports errors. Add `-Verbose` to see detailed progress.
 
 You can also run the phases one at a time, in this order:
 
@@ -288,7 +288,7 @@ Set-PlatformEnvironmentIdentity # Phase 3: Federated user-assigned identities an
 Set-PlatformGitHubEnvironment   # Phase 4: GitHub environments, secrets and variables
 ```
 
-Run on their own, the later phases read what the earlier phases created back from Azure, so `-WhatIf` only previews phase 2 onwards once phase 1 has really run. Every phase is idempotent, so you can safely rerun `Set-Platform` or the whole sequence after changing the configuration.
+Run on their own, the later phases read what the earlier phases created back from Azure, so `-WhatIf` only previews phase 2 onwards once phase 1 has really run. Every phase is idempotent, so you can safely rerun `Set-PlatformProject` or the whole sequence after changing the configuration.
 
 Once the first run has completed, hand the recurring runs over to GitHub Actions:
 

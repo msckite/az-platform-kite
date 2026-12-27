@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 
 namespace MSCKite.Azure.Platform.Internal.Platform.Phases
 {
-    // Writes a phase's non-terminating errors and counts them per cmdlet, so Set-Platform can stop before phases that depend on a failed one
+    // Writes a phase's non-terminating errors and counts them per cmdlet, so Set-PlatformProject can stop before phases that depend on a failed one
     internal static class PhaseErrors
     {
         private static readonly ConditionalWeakTable<Cmdlet, StrongBox<int>> Counts = new ConditionalWeakTable<Cmdlet, StrongBox<int>>();
