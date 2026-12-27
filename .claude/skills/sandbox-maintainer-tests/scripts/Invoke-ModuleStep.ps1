@@ -59,7 +59,7 @@ $result = switch ($Step) {
     }
     'Labels' {
         $owner, $name = $Repository -split '/'
-        $labels = Join-Path $TemplateFolder 'skills/github-issue-status-labels/assets/github-labels.jsonc'
+        $labels = Join-Path $TemplateFolder 'github-labels.jsonc'
         Set-GitHubLabels -LabelFilePath $labels -Owner $owner -Repository $name -KeepExistingLabels `
             -ErrorVariable stepErrors -WarningVariable stepWarnings
     }

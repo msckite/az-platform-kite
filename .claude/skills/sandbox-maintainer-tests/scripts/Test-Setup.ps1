@@ -87,9 +87,10 @@ function Invoke-SetupBuild {
 
     return [pscustomobject]@{
         # The manifest, not the DLL: only then does the module report a version, as it does when installed
-        ModulePath     = Join-Path $RepositoryRoot 'src/bin/Debug/netstandard2.0/MSCKite.Azure.Platform.psd1'
-        TemplateFolder = Join-Path $RepositoryRoot 'templates'
-        WorkFolder     = $WorkFolder
+        ModulePath        = Join-Path $RepositoryRoot 'src/bin/Debug/netstandard2.0/MSCKite.Azure.Platform.psd1'
+        TemplateFolder    = Join-Path $RepositoryRoot 'templates'
+        LabelWorkflowPath = Join-Path $RepositoryRoot '.github/workflows/issue-status-labels.yml'
+        WorkFolder        = $WorkFolder
     }
 }
 
@@ -323,7 +324,7 @@ function Test-SetupLabel {
     param([object]$Session)
 
     $run = Invoke-SetupStep -Step 'Labels' -Session $Session
-    $template = Join-Path $Session.TemplateFolder 'skills/github-issue-status-labels/assets/github-labels.jsonc'
+    $template = Join-Path $Session.TemplateFolder 'github-labels.jsonc'
     $expected = @((Get-Content -Path $template -Raw | ConvertFrom-Json).labels.name)
     $actual = @((Invoke-SandboxApi -Path 'labels?per_page=100').name)
     $missing = @($expected | Where-Object { $_ -notin $actual })
@@ -344,9 +345,8 @@ function Get-SetupPipeline {
         return
     }
 
-    $assets = Join-Path $Session.TemplateFolder 'skills/github-issue-status-labels/assets'
-    Copy-Item -Path (Join-Path $assets 'issue-status-labels.yml') -Destination (Join-Path $folder '.github/workflows')
-    Copy-Item -Path (Join-Path $assets 'github-labels.jsonc') -Destination (Join-Path $folder '.github')
+    Copy-Item -Path $Session.LabelWorkflowPath -Destination (Join-Path $folder '.github/workflows')
+    Copy-Item -Path (Join-Path $Session.TemplateFolder 'github-labels.jsonc') -Destination (Join-Path $folder '.github')
 
     $files = @(Get-CommitFile -Folder $folder)
     Add-Result -Status PASS -Check 'New-PlatformWorkflow copies the pipelines' -Detail "$($files.Count) files, with the label workflow"

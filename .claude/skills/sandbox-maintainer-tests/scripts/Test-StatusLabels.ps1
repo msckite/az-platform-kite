@@ -25,7 +25,7 @@ function Get-StatusLabelProblem {
             Where-Object { $_.path -eq ".github/workflows/$script:LabelWorkflow" -and $_.state -eq 'active' })
     if (-not $workflow) { "no active workflow $script:LabelWorkflow on main" }
 
-    $template = Join-Path $RepositoryRoot 'templates/skills/github-issue-status-labels/assets/github-labels.jsonc'
+    $template = Join-Path $RepositoryRoot 'templates/github-labels.jsonc'
     $expected = @((Get-Content -Path $template -Raw | ConvertFrom-Json).labels.name | Where-Object { $_ -like 'status: *' })
     $actual = @((Invoke-SandboxApi -Path 'labels?per_page=100').name)
     $missing = @($expected | Where-Object { $_ -notin $actual })
@@ -36,15 +36,15 @@ function Get-StatusLabelProblem {
 function Test-LabelWorkflowCopy {
     param([string]$RepositoryRoot)
 
-    $template = Join-Path $RepositoryRoot "templates/skills/github-issue-status-labels/assets/$script:LabelWorkflow"
-    $expected = (Get-Content -Path $template -Raw).Replace("`r`n", "`n").TrimEnd()
+    $source = Join-Path $RepositoryRoot ".github/workflows/$script:LabelWorkflow"
+    $expected = (Get-Content -Path $source -Raw).Replace("`r`n", "`n").TrimEnd()
     $uri = "repos/$script:SandboxRepository/contents/.github/workflows/$($script:LabelWorkflow)?ref=main"
     $actual = (Invoke-Gh -Arguments @('api', $uri, '-H', 'Accept: application/vnd.github.raw')).Replace("`r`n", "`n").TrimEnd()
 
     if ($expected -ceq $actual) {
-        Add-Result -Status PASS -Check 'Sandbox label workflow equals the template'
+        Add-Result -Status PASS -Check 'Sandbox label workflow equals this repository''s'
     } else {
-        Add-Result -Status WARN -Check 'Sandbox label workflow equals the template' -Detail "it differs, so this run tests the sandbox's copy"
+        Add-Result -Status WARN -Check 'Sandbox label workflow equals this repository''s' -Detail "it differs, so this run tests the sandbox's copy"
     }
 }
 
