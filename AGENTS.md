@@ -28,10 +28,14 @@ describes them. Where that document differs from this file, this file applies.
 - Every change has a smoke test that a human can run, written in PowerShell. Post its result on the issue
   before the review and after the merge.
 - Issue statuses have a matching `status:` label, which a workflow sets. Never set it by hand.
-- Agents use GitHub as the MSCKite Agent App (`msckite-agent[bot]`), with a token limited to this
-  repository; see
+- On a maintainer's machine, agents use GitHub as the MSCKite Agent App (`msckite-agent[bot]`), with a
+  token limited to this repository; see
   [agent identity](https://github.com/msckite/az-platform-kite-agent/blob/main/docs/contributors/agent-identity.md).
-  The App has no permission for workflows, so a human pushes changes to `.github/workflows`.
+  Start the session from this repository with a checkout of MSCKite Agent next to it:
+  `& ../az-platform-kite-agent/scripts/Start-Agent.ps1 -Repository az-platform-kite`. The App has no
+  permission for workflows, so a human pushes changes to `.github/workflows`.
+- The [agent container](./docs/contributors/agent-container.md) signs in as the user account
+  `msckite-agent`.
 
 The plugin is enabled in `.claude/settings.json`. Install it once for each clone:
 
