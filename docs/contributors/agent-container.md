@@ -25,6 +25,7 @@ The repository rulesets keep merging to `main` and creating `v*` tags for reposi
   [managed-settings.json](../../.devcontainer/agent/managed-settings.json), which label the agent's
   commits and pull requests as the MSCKite Assistant. The project's `.claude/settings.json` turns that
   attribution off everywhere else.
+- The `kite-workflow` plugin of the `msckite` marketplace, which holds the issue workflow.
 - The .NET SDK, PowerShell with the modules for the build and tests, Node.js and the GitHub CLI.
 - Claude Code, installed natively in `~/.local/bin` when the container is created. It updates itself,
   and a new container gets the latest version.

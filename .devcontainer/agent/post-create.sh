@@ -6,6 +6,10 @@ set -euo pipefail
 # The native install lives in the home directory, so Claude Code can update itself without root
 curl -fsSL https://claude.ai/install.sh | bash
 
+# The issue workflow skills that AGENTS.md relies on
+"$HOME/.local/bin/claude" plugin marketplace add msckite/az-platform-kite-agent
+"$HOME/.local/bin/claude" plugin install kite-workflow@msckite
+
 git config --global user.name 'msckite-agent'
 git config --global user.email '363101761+msckite-agent@users.noreply.github.com'
 

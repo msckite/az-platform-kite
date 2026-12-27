@@ -16,6 +16,29 @@ human contributors should read [CONTRIBUTING.md](./CONTRIBUTING.md), which this 
 - `config/` - git-ignored local test configuration that mirrors the sandbox repository. It is not part of the repository; never commit it or treat it as a reference configuration.
 - `build.ps1` (psake) and `platyps.ps1` (help generation) - the build entry points.
 
+## Working process
+
+Humans approve every plan and every merge. The `kite-workflow` plugin holds the steps; the
+[process of MSCKite Agent](https://github.com/msckite/az-platform-kite-agent/blob/main/docs/contributors/process.md)
+describes them. Where that document differs from this file, this file applies.
+
+- Work starts on a GitHub issue with the label `approved :+1:`. Never set that label on your own initiative.
+- That label lets an agent commit, push and open a pull request for that issue without asking again, on its
+  `agent/<issue-number>-<slug>` branch only. Never merge or approve a pull request.
+- Every change has a smoke test that a human can run, written in PowerShell. Post its result on the issue
+  before the review and after the merge.
+- Issue statuses have a matching `status:` label, which a workflow sets. Never set it by hand.
+- Agents use GitHub as the MSCKite Agent App (`msckite-agent[bot]`), with a token limited to this
+  repository; see
+  [agent identity](https://github.com/msckite/az-platform-kite-agent/blob/main/docs/contributors/agent-identity.md).
+  The App has no permission for workflows, so a human pushes changes to `.github/workflows`.
+
+The plugin is enabled in `.claude/settings.json`. Install it once for each clone:
+
+```powershell
+claude plugin install kite-workflow@msckite --scope project
+```
+
 ## Checks
 
 Run these before opening a pull request:

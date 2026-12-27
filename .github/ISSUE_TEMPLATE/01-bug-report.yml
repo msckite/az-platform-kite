@@ -2,7 +2,7 @@
 name: "Bug report \U0001F41B"
 description: Report errors or unexpected behavior
 title: '[Bug]: '
-labels: ['bug']
+labels: ['bug :beetle:']
 body:
   - type: checkboxes
     attributes:
