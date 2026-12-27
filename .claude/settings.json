@@ -1,4 +1,15 @@
 {
+  "extraKnownMarketplaces": {
+    "msckite": {
+      "source": {
+        "source": "github",
+        "repo": "msckite/az-platform-kite-agent"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "kite-workflow@msckite": true
+  },
   "attribution": {
     "commit": "",
     "pr": "",

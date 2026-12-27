@@ -2,7 +2,7 @@
 name: "Feature request \U0001F680"
 description: 'Suggest an idea for this project'
 title: '[Request]: '
-labels: ['enhancement']
+labels: ['enhancement :sparkles:']
 body:
   - type: markdown
     attributes:
