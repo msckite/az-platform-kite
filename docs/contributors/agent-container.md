@@ -43,8 +43,10 @@ The repository rulesets keep merging to `main` and creating `v*` tags for reposi
 
 | Repository permission | Access |
 | --- | --- |
-| Contents, Pull requests, Issues, Workflows | Read and write |
+| Contents, Pull requests, Issues | Read and write |
 | Actions, Commit statuses, Metadata | Read-only |
+
+Do not grant Workflows: a human pushes changes to `.github/workflows`.
 
 ## Create the container
 
