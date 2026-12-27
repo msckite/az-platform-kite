@@ -9,78 +9,93 @@
   "labels": [
     {
       "name": "status: backlog",
-      "color": "#1a7f37",
+      "color": "#c5def5",
       "description": "Not yet planned"
     },
     {
       "name": "status: todo",
-      "color": "#1a7f37",
+      "color": "#54aeff",
       "description": "Planned, not yet started"
     },
     {
       "name": "status: in progress",
-      "color": "#1a7f37",
+      "color": "#f0883e",
       "description": "Being worked on"
     },
     {
       "name": "status: in review",
-      "color": "#1a7f37",
+      "color": "#344966",
       "description": "A pull request is ready for review"
     },
     {
       "name": "status: done",
-      "color": "#8250df",
+      "color": "#0e8a16",
       "description": "Closed as completed"
     },
     {
       "name": "status: not planned",
-      "color": "#6e7781",
+      "color": "#cfd3d7",
       "description": "Closed as not planned"
     },
     {
       "name": "status: duplicate",
-      "color": "#6e7781",
+      "color": "#cfd3d7",
       "description": "Closed as a duplicate"
     },
     {
-      "name": "bug",
+      "name": "bug :beetle:",
       "color": "#d73a4a",
       "description": "Something isn't working"
     },
     {
-      "name": "chore",
+      "name": "chore :wrench:",
       "color": "#6e9c94",
       "description": "Routine tasks and maintenance"
     },
     {
-      "name": "documentation",
+      "name": "documentation :page_facing_up:",
       "color": "#0075ca",
       "description": "Improvements or additions to documentation"
     },
     {
-      "name": "enhancement",
+      "name": "enhancement :sparkles:",
       "color": "#99c58f",
       "description": "New feature or request"
     },
     {
-      "name": "good first issue",
+      "name": "question :question:",
+      "color": "#fbca04",
+      "description": "Further information is requested"
+    },
+    {
+      "name": "approved :+1:",
+      "color": "#0e8a16",
+      "description": "A human approved the plan; work may start"
+    },
+    {
+      "name": "good first issue :heart:",
       "color": "#7057ff",
       "description": "Good for newcomers"
     },
     {
-      "name": "help wanted",
+      "name": "help wanted :hatching_chick:",
       "color": "#008672",
       "description": "Extra attention is needed"
     },
     {
-      "name": "on hold",
-      "color": "#e8e8e8",
+      "name": "long term :hourglass:",
+      "color": "#d4c5f9",
+      "description": "Will be worked on, but will take a longer amount of time due to complexity or priorities"
+    },
+    {
+      "name": "on hold :lock:",
+      "color": "#b08968",
       "description": "This is on hold until further notice"
     },
     {
-      "name": "question",
-      "color": "#fbca04",
-      "description": "Further information is requested"
+      "name": "needs input :speech_balloon:",
+      "color": "#e99695",
+      "description": "The agent waits for an answer from a human"
     }
   ]
 }
