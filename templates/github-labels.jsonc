@@ -1,8 +1,8 @@
 // Label set for Set-GitHubLabels. Copy and customize, then run:
 // Set-GitHubLabels -LabelFilePath ./github-labels.jsonc -Owner <owner> -Repository <repo> -KeepExistingLabels
 // Without -KeepExistingLabels every label that is not listed is deleted, also from the issues that use it.
-// The "status: " labels mirror the issue status. The issue-status-labels.yml workflow of the
-// github-issue-status-labels skill keeps them in sync, so keep their names unchanged.
+// The "status: " labels mirror the issue status. A workflow such as the one that the kite-workflow
+// plugin adds keeps them in sync, so keep their names unchanged.
 {
   "$schema": "https://raw.githubusercontent.com/msckite/az-platform-kite/refs/heads/main/schemas/github-labels.schema.json",
   "templateVersion": "2.0.0",

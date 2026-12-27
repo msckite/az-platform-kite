@@ -1,6 +1,6 @@
 ---
 name: sandbox-maintainer-tests
-description: Run Azure Platform Kite's maintainer tests unattended - local build checks, removal, creation and update of the sandbox, read-only verification of the sandbox, the status label test, the Release Flow test, the prd lock test and the end-to-end test.
+description: Run Azure Platform Kite's maintainer tests unattended - local build checks, removal, creation and update of the sandbox, read-only verification of the sandbox, the Release Flow test, the prd lock test, the end-to-end test and the optional status label test.
 argument-hint: "[local] [clean-up] [setup] [update] [verify] [status-labels] [release-flow] [prd-lock] [clone] [all] [e2e]"
 disable-model-invocation: true
 ---
@@ -18,18 +18,18 @@ A maintainer tool for this repository. It is not a consumer template and doesn't
 | `setup` | Creates the sandbox from nothing, with this checkout's cmdlets and templates | The repository, Azure and Entra resources, roles on the subscription, releases and deployments up to `prd` |
 | `update` | Applies this checkout's cmdlets and pipeline templates to an existing sandbox with the `release` strategy; it refuses the `github` sandbox that `setup` creates | Azure, Entra and GitHub settings, labels, a pull request, which it merges, and deployments to `dev` and `stg` that the merge starts |
 | `verify` | Compares the sandbox repository, Azure and Entra with the configuration on the sandbox's `main` | No |
-| `status-labels` | Takes a test issue through its statuses and expects the `status:` label to follow | A test issue, branch and pull request, which it merges, and workflow runs in the sandbox |
+| `status-labels` | Optional: takes a test issue through its statuses and expects the `status:` label to follow | A test issue, branch and pull request, which it merges, and workflow runs in the sandbox |
 | `release-flow` | Takes a test change through CI and on to `prd`: with the `release` strategy through `stg` and the release pull requests, with `github` through CI on `dev` and the CD that follows the merge | Merged pull requests, deployments and, with `release`, releases up to `prd` in the sandbox |
 | `prd-lock` | Tries to reach `prd` from a branch and an unmerged tag, expecting both to be blocked | A test branch, tag and workflow runs in the sandbox |
 | `clone` | Clones the sandbox next to this repository, or brings a clone of it up to date, and checks it is at the sandbox's `main` | The local folder `az-platform-kite-sandbox` only |
-| `e2e` | The end-to-end test in two runs: `clean-up` while the repository exists, otherwise `setup`, `verify`, `status-labels`, `release-flow`, `prd-lock` and `clone` | What those parts change; the first run **deletes** |
+| `e2e` | The end-to-end test in two runs: `clean-up` while the repository exists, otherwise `setup`, `verify`, `release-flow`, `prd-lock` and `clone` | What those parts change; the first run **deletes** |
 
 ## Run
 
 Requested parts: `$ARGUMENTS`. Without any, run `all`. Join several parts with commas. `all` is every part except
-`clean-up`, which deletes the sandbox's resources, `setup`, which creates the sandbox, `update`, which changes it, and
-`release-flow`, which releases to `prd`, and `clone`, which writes the local clone: run those only when they're
-named. Naming `clean-up` or `e2e` is the approval to delete; it asks nothing more. Name `e2e` alone. Use the Bash
+`clean-up`, which deletes the sandbox's resources, `setup`, which creates the sandbox, `update`, which changes it,
+`status-labels`, which is optional, `release-flow`, which releases to `prd`, and `clone`, which writes the local
+clone: run those only when they're named. Naming `clean-up` or `e2e` is the approval to delete; it asks nothing more. Name `e2e` alone. Use the Bash
 tool, from the repository root, and keep exactly this form without pipes or extra commands, so the permission rule for
 it applies:
 

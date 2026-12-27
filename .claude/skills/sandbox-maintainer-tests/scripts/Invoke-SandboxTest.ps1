@@ -16,7 +16,8 @@
     - verify    Read-only comparison of the sandbox repository, Azure and Entra with the sandbox configuration.
     - status-labels
                 Takes a test issue in the sandbox through its statuses, expects the status label to follow, merges the
-                test pull request it created for that and deletes the test branch.
+                test pull request it created for that and deletes the test branch. Optional: needs the label workflow and
+                the status labels in the sandbox. Not part of all or e2e.
     - release-flow
                 Takes a test change in the sandbox through CI, stg, the infra and workload release pull requests and
                 prd, merging the pull requests on the way. Leaves new releases and deployments behind. Not part of all.
@@ -26,15 +27,15 @@
                 checks that it is at the sandbox's main. Not part of all.
 
     e2e is the end-to-end test in two runs, since deleting the repository is a manual step. While the repository
-    exists it runs clean-up. Without one it runs setup, verify, status-labels, release-flow, prd-lock and clone, and
-    stops after the first part that fails.
+    exists it runs clean-up. Without one it runs setup, verify, release-flow, prd-lock and clone, and stops
+    after the first part that fails.
 
     Exit code 0 means no check failed, 1 means at least one failed, 2 means the run could not start.
 
 .PARAMETER Part
     One or more of local, clean-up, setup, update, verify, status-labels, release-flow, prd-lock, clone, or all (the
-    default). Separate several with commas. 'all' is every part except clean-up, setup, update, release-flow and
-    clone, which only run when named. e2e chooses its own parts and is named alone.
+    default). Separate several with commas. 'all' is every part except clean-up, setup, update, status-labels,
+    release-flow and clone, which only run when named. e2e chooses its own parts and is named alone.
 
 .PARAMETER DryRun
     For clean-up, setup, update, status-labels, release-flow, prd-lock and clone: check the preconditions and report what would
@@ -97,8 +98,8 @@ $script:SandboxSubscriptionLayout = $Subscriptions
 # release run behind, so it comes after verify and release-flow.
 $allParts = 'local', 'clean-up', 'setup', 'update', 'verify', 'status-labels', 'release-flow', 'prd-lock', 'clone'
 # These delete, create or change the sandbox, or release and deploy for real, or write the local clone, so 'all' leaves
-# them out
-$namedOnlyParts = @('clean-up', 'setup', 'update', 'release-flow', 'clone')
+# them out. status-labels is optional: the label workflow comes from the kite-workflow plugin
+$namedOnlyParts = @('clean-up', 'setup', 'update', 'status-labels', 'release-flow', 'clone')
 $requested = @($Part -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 $unknown = @($requested | Where-Object { $_ -notin $allParts -and $_ -notin 'all', 'e2e' })
 if ($unknown) {

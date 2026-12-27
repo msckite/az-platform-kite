@@ -15,27 +15,13 @@ the files in `platform/`.
 
 ## Issue status labels
 
-`skills/github-issue-status-labels` is an agent skill that sets up or migrates a repository so that
-`status:` labels mirror the GitHub issue status. It holds the workflow, the label set and the
-instructions. Issue statuses are a GitHub public preview and may not be available in your repository
-yet.
+[`github-labels.jsonc`](./github-labels.jsonc) is a label set for `Set-GitHubLabels`. Add
+`-KeepExistingLabels` to keep the labels that it does not list.
 
-To use it, download the templates and copy the skill folder into your repository, to
-`.claude/skills/` for Claude Code, or `.github/skills/` for GitHub Copilot:
-
-```powershell
-Get-PlatformTemplate
-New-Item -ItemType Directory .claude/skills -Force
-Copy-Item .tmp/templates/skills/github-issue-status-labels .claude/skills -Recurse
-```
-
-Then ask your agent to set up issue status labels. Without an agent, follow the steps in its
-`SKILL.md` yourself.
-
-The label set,
-[`github-labels.jsonc`](./skills/github-issue-status-labels/assets/github-labels.jsonc), also works
-on its own with `Set-GitHubLabels`. Add `-KeepExistingLabels` to keep the labels that it does not
-list.
+The `status:` labels in it mirror the GitHub issue status. The
+[`kite-workflow`](https://github.com/msckite/az-platform-kite-agent/tree/main/plugins/kite-workflow)
+plugin adds the workflow that keeps them in sync. Issue statuses are a GitHub public preview and may
+not be available in your repository yet.
 
 ## Template versioning
 
