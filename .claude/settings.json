@@ -7,9 +7,6 @@
       }
     }
   },
-  "enabledPlugins": {
-    "kite-workflow@msckite": true
-  },
   "attribution": {
     "commit": "",
     "pr": "",
