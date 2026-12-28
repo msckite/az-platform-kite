@@ -25,8 +25,6 @@ describes them. Where that document differs from this file, this file applies.
 - Work starts on a GitHub issue with the label `approved :+1:`. Never set that label on your own initiative.
 - That label lets an agent commit, push and open a pull request for that issue without asking again, on its
   `agent/<issue-number>-<slug>` branch only. Never merge or approve a pull request.
-  The one branch without an issue number is `agent/update-help`, which belongs to the
-  [help workflow](./docs/contributors/help-authoring.md#update-the-help-with-a-workflow).
 - Every change has a smoke test that a human can run, written in PowerShell. Post its result on the issue
   before the review and after the merge.
 - Issue statuses have a matching `status:` label, which a workflow sets. Never set it by hand.
