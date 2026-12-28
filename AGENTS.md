@@ -37,10 +37,11 @@ describes them. Where that document differs from this file, this file applies.
 - The [agent container](./docs/contributors/agent-container.md) signs in as the user account
   `msckite-agent`. Its token has no permission for workflows either.
 
-The plugin is enabled in `.claude/settings.json`. Install it once for each clone:
+Install the plugin once; it then applies to all your repositories. `.claude/settings.json` names the
+`msckite` marketplace that holds it.
 
 ```powershell
-claude plugin install kite-workflow@msckite --scope project
+claude plugin install kite-workflow@msckite
 ```
 
 ## Checks
