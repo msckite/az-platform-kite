@@ -37,7 +37,8 @@ describes them. Where that document differs from this file, this file applies.
   `& ../az-platform-kite-agent/scripts/Start-Agent.ps1 -Repository az-platform-kite`. The App has no
   permission for workflows, so a human pushes changes to `.github/workflows`.
 - The [agent container](./.devcontainer/agent/README.md) signs in as the user account
-  `msckite-agent`. Its token has no permission for workflows either. The
+  `msckite-agent`, the machine account of this repository only; consumers of `kite-container` use their own.
+  Its token has no permission for workflows either. The
   [sandbox maintainer tests](./.claude/skills/sandbox-maintainer-tests/SKILL.md) need your own Azure and GitHub
   sign-in, so run them on the host, not in this container.
 

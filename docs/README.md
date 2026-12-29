@@ -7,6 +7,8 @@ starting point for everyone.
 
 For people who install the module and run it in their own repository.
 
+- [Claude Code plugins](https://github.com/msckite/az-platform-kite-agent): guided platform setup, the issue
+  workflow and a dev container for the agent.
 - [Cmdlet help](./MSCKite.Azure.Platform/MSCKite.Azure.Platform.md): every cmdlet with its
   parameters and examples.
 - [Upgrade path](./consumers/upgrade-path/README.md): what to change in your repository when you

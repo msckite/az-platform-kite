@@ -97,6 +97,9 @@ Work goes from a GitHub issue with an agreed plan to a merged pull request, and 
 /kite-workflow:work-on-issue <number>   # After you approved the issue
 ```
 
+When you set up merge protection and use a machine account, list it in `.github/kite-workflow.json`, so its approval
+never counts as human.
+
 See [`kite-workflow`](https://github.com/msckite/az-platform-kite-agent/tree/main/plugins/kite-workflow).
 
 ### Run Claude isolated in a dev container
@@ -106,9 +109,10 @@ See [`kite-workflow`](https://github.com/msckite/az-platform-kite-agent/tree/mai
 ```
 
 This gives your repository a dev container in which Claude Code works on its own clone, without your sign-ins. It
-needs Docker Desktop, the dev container CLI and the machine account `msckite-agent`, and works only for repositories
-of an organization that this account is a member of. See
-[`kite-container`](https://github.com/msckite/az-platform-kite-agent/tree/main/plugins/kite-container).
+needs Docker Desktop, the dev container CLI and a GitHub
+[machine account](https://github.com/msckite/az-platform-kite-agent/blob/main/plugins/kite-container/skills/setup-agent-container/assets/README.md#the-machine-account)
+that you create and control, including its tokens. The repository has to belong to an organization that this account
+is a member of. See [`kite-container`](https://github.com/msckite/az-platform-kite-agent/tree/main/plugins/kite-container).
 
 > [!IMPORTANT]
 > The plugins instruct the agent, but do not enforce anything. Read a command before you approve it, and protect
