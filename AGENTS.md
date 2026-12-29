@@ -30,7 +30,7 @@ describes them. Where that document differs from this file, this file applies.
 - Every change has a smoke test that a human can run, written in PowerShell. Post its result on the issue
   before the review and after the merge.
 - Issue statuses have a matching `status:` label, which a workflow sets. Never set it by hand.
-- On a maintainer's machine, agents use GitHub as the MSCKite Agent App (`msckite-agent[bot]`), with a
+- On a maintainer's machine, agents use GitHub as the MSCKite App (`msckite-app[bot]`), with a
   token limited to this repository; see
   [agent identity](https://github.com/msckite/az-platform-kite-agent/blob/main/docs/contributors/agent-identity.md).
   Start the session from this repository with a checkout of MSCKite Agent next to it:

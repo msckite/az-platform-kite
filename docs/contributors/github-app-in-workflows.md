@@ -1,7 +1,7 @@
 <!-- omit from toc -->
 # GitHub App in workflows
 
-A workflow in this repository can act as the MSCKite Agent App (`msckite-agent[bot]`) instead of the
+A workflow in this repository can act as the MSCKite App (`msckite-app[bot]`) instead of the
 built-in `GITHUB_TOKEN`. No workflow does at the moment. This guide describes the approach, so you can
 apply it when a use case is worth it.
 
@@ -22,7 +22,7 @@ Use `GITHUB_TOKEN` unless it can't do the job. The App is worth its private key 
 - **CI on the pull request.** A pull request that a workflow opens with `GITHUB_TOKEN` doesn't start CI
   by itself.
 - **Events that start other workflows.** Most changes made with `GITHUB_TOKEN` start no new run.
-- **The agent's identity.** Commits and pull requests show `msckite-agent[bot]`, the same as agent
+- **The agent's identity.** Commits and pull requests show `msckite-app[bot]`, the same as agent
   sessions on a maintainer's machine.
 - **Another repository.** `GITHUB_TOKEN` only reaches the repository that the workflow runs in.
 
@@ -53,7 +53,7 @@ A maintainer does this once, in the repository settings.
 
    | Name | Kind | Value |
    | --- | --- | --- |
-   | `KITE_AGENT_CLIENT_ID` | Variable | Client ID of the MSCKite Agent App |
+   | `KITE_AGENT_CLIENT_ID` | Variable | Client ID of the MSCKite App |
    | `KITE_AGENT_APP_KEY` | Secret | A private key of the App that is used only here, so it can be revoked on its own |
 
 A job that runs for a tag, such as one started by a published release, can't use an environment that is
@@ -150,7 +150,7 @@ changed:
 - [The workflow file](https://github.com/msckite/az-platform-kite/blob/1e9949925cda604da8d43592938f43f81fcfcb62/.github/workflows/update-help.yaml),
   complete with both jobs and the pull request body.
 - [The pull request that it opened](https://github.com/msckite/az-platform-kite/pull/127), by
-  `msckite-agent[bot]`, with CI.
+  `msckite-app[bot]`, with CI.
 
 ## Possible use cases
 
