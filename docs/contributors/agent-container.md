@@ -3,7 +3,8 @@
 
 [.devcontainer/agent](../../.devcontainer/agent/) defines a container in which a coding agent can work
 unattended. It signs in to GitHub as `msckite-agent`, which can push branches and open pull requests.
-The repository rulesets keep merging to `main` and creating `v*` tags for repository admins.
+The repository rulesets require an approval from a human to merge into `main`, and keep creating `v*`
+tags for repository admins.
 
 <!-- omit from toc -->
 ## Table of Contents
@@ -92,7 +93,9 @@ To close the day, end the Claude Code session with `/exit`, then stop the contai
 under **Containers**, or quit Docker Desktop. Stopping the container keeps the volumes, so work the
 agent has not pushed is still in the clone the next day.
 
-Sign in to Claude Code the first time. Review and merge the agent's pull requests on GitHub.
+Sign in to Claude Code the first time. Review the agent's pull requests on GitHub. The agent may merge one
+after your approval, as [AGENTS.md](../../AGENTS.md#working-process) describes, so approve when you want it
+merged.
 
 The [sandbox maintainer tests](../../.claude/skills/sandbox-maintainer-tests/SKILL.md) need your own
 Azure and GitHub sign-in. Run them on the host, not in this container.
@@ -119,4 +122,4 @@ docker volume rm kite-agent-workspace kite-agent-claude kite-agent-gh
 - The token is stored unencrypted in the `kite-agent-gh` volume, so anyone who can run Docker on your
   machine can read it.
 - The agent can change the files in `.devcontainer/agent` on a branch. Review such changes before you
-  merge them, and before you recreate the container from them.
+  approve them, and before you recreate the container from them.

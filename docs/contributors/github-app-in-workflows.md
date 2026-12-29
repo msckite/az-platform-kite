@@ -34,9 +34,10 @@ and [agent identity](https://github.com/msckite/az-platform-kite-agent/blob/main
 
 - It has write access to contents, pull requests and issues, and no other write access.
 - It can't change files in `.github/workflows`, because it has no permission for workflows.
-- It can't push to or merge into `main`: the rulesets of this repository leave that to administrators.
-- It uses `agent/**` branches. That is a rule for agents, which no ruleset of this repository enforces for
-  other branches.
+- It can't push to `main`, and it can merge a pull request only after a human approved it: the rulesets of
+  this repository require that.
+- It uses `agent/**` branches. The rulesets of this repository require a pull request with a human
+  approval to change any other branch, except `badges`.
 - It reaches only the repositories that it is installed on.
 
 A branch without an issue number is an exception to the naming rule in [AGENTS.md](../../AGENTS.md), so
