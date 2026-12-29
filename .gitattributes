@@ -5,3 +5,4 @@
 
 # Never convert binary files
 *.png binary
+.devcontainer/agent/*.sh text eol=lf
