@@ -12,7 +12,7 @@ human contributors should read [CONTRIBUTING.md](./CONTRIBUTING.md), which this 
 - `docs/` - contributor documentation (`docs/contributors`) and generated cmdlet help (`docs/MSCKite.Azure.Platform`).
 - `templates/` and `schemas/` - what consumers copy into their own repositories.
 - `.claude/skills/sandbox-maintainer-tests/` - maintainer skill that runs the checks and sandbox tests unattended; not a template.
-- `.devcontainer/agent/` - container for unattended agents; see [docs/contributors/agent-container.md](./docs/contributors/agent-container.md).
+- `.devcontainer/agent/` - container for unattended agents; see [its README](./.devcontainer/agent/README.md).
 - `config/` - git-ignored local test configuration that mirrors the sandbox repository. It is not part of the repository; never commit it or treat it as a reference configuration.
 - `build.ps1` (psake) and `platyps.ps1` (help generation) - the build entry points.
 
@@ -36,8 +36,10 @@ describes them. Where that document differs from this file, this file applies.
   Start the session from this repository with a checkout of MSCKite Agent next to it:
   `& ../az-platform-kite-agent/scripts/Start-Agent.ps1 -Repository az-platform-kite`. The App has no
   permission for workflows, so a human pushes changes to `.github/workflows`.
-- The [agent container](./docs/contributors/agent-container.md) signs in as the user account
-  `msckite-agent`. Its token has no permission for workflows either.
+- The [agent container](./.devcontainer/agent/README.md) signs in as the user account
+  `msckite-agent`. Its token has no permission for workflows either. The
+  [sandbox maintainer tests](./.claude/skills/sandbox-maintainer-tests/SKILL.md) need your own Azure and GitHub
+  sign-in, so run them on the host, not in this container.
 
 Install the plugin once; it then applies to all your repositories. `.claude/settings.json` names the
 `msckite` marketplace that holds it.
