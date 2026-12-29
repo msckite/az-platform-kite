@@ -24,7 +24,9 @@ describes them. Where that document differs from this file, this file applies.
 
 - Work starts on a GitHub issue with the label `approved :+1:`. Never set that label on your own initiative.
 - That label lets an agent commit, push and open a pull request for that issue without asking again, on its
-  `agent/<issue-number>-<slug>` branch only. Never merge or approve a pull request.
+  `agent/<issue-number>-<slug>` branch only. Never approve a pull request.
+- The agent may squash-merge its own pull request after a human approved it on GitHub. The merge conditions of the
+  `work-on-issue` skill apply. Never merge in any other case, and never bypass a rule that blocks the merge.
 - Every change has a smoke test that a human can run, written in PowerShell. Post its result on the issue
   before the review and after the merge.
 - Issue statuses have a matching `status:` label, which a workflow sets. Never set it by hand.
@@ -89,4 +91,4 @@ parameters or description, update the help as described in
   `uses: msckite/az-platform-kite/...@vX` references.
 - Publishing a GitHub Release publishes the module to the PowerShell Gallery and cannot be undone.
   Do not create releases or tags without explicit approval from a maintainer.
-- Do not push to `main`; open a pull request for a maintainer to review and merge.
+- Do not push to `main`; open a pull request for a maintainer to review.
